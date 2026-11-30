@@ -438,10 +438,31 @@ export const FactoryJobCardPage: React.FC = () => {
 
   if (!activeOrder) {
     return (
-      <div className="card" style={{ padding: 40, textAlign: 'center' }}>
-        <p style={{ color: 'var(--muted)', marginBottom: 16 }}>কোনো অর্ডার পাওয়া যায়নি।</p>
+      <div className="card" style={{ padding: 48, textAlign: 'center', margin: '20px 0' }}>
+        <div
+          style={{
+            width: 56,
+            height: 56,
+            borderRadius: '50%',
+            background: 'var(--surface2)',
+            display: 'grid',
+            placeItems: 'center',
+            margin: '0 auto 16px',
+            color: 'var(--muted)',
+          }}
+        >
+          <FileText size={28} />
+        </div>
+        <h3 style={{ margin: '0 0 8px', fontSize: '1.15rem', color: 'var(--ink)' }}>
+          {language === 'en' ? 'No Orders or Job Cards Found' : 'কোনো অর্ডার বা জব কার্ড পাওয়া যায়নি'}
+        </h3>
+        <p style={{ color: 'var(--muted)', marginBottom: 20, fontSize: '0.88rem', maxWidth: 440, marginLeft: 'auto', marginRight: 'auto' }}>
+          {language === 'en'
+            ? 'There are currently no active orders in the factory. Please create an order first to generate job cards and track fabric rolls.'
+            : 'বর্তমানে ফ্যাক্টরিতে কোনো অর্ডার নেই। জব কার্ড তৈরি ও রোল ট্র্যাকিং করতে প্রথমে একটি নতুন অর্ডার তৈরি করুন।'}
+        </p>
         <button className="btn pri" onClick={() => navigate('/dashboard/neworder')}>
-          + New Order Entry
+          {language === 'en' ? '+ Create New Order' : '+ নতুন অর্ডার তৈরি করুন'}
         </button>
       </div>
     );

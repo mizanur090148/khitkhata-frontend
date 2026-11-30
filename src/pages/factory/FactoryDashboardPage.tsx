@@ -11,6 +11,7 @@ import {
   AlertTriangle,
   X,
   Phone,
+  Layers,
 } from 'lucide-react';
 import { bnNum, fmtKg, fmtTk, pct } from '@/utils/formatters';
 import { VendorOrdersPage } from '../vendor/VendorOrdersPage';
@@ -149,7 +150,7 @@ export const FactoryDashboardPage: React.FC = () => {
                 <div className="kpi" style={{ borderLeft: '4px solid var(--warn)', cursor: 'pointer' }} onClick={() => go('bill')}>
                   <span>{t('kpi.receivable_bills')}</span>
                   <b>{formatTk(dashboardData?.kpis ? Math.round(dashboardData.kpis.receivable_bills_amount) : 0)}</b>
-                  <i>{formatNum(dashboardData?.kpis?.receivable_parties_count || 1)} {t('kpi.parties_bills_due')}</i>
+                  <i>{formatNum(dashboardData?.kpis?.receivable_parties_count ?? 0)} {t('kpi.parties_bills_due')}</i>
                 </div>
 
                 <div className="kpi" style={{ borderLeft: '4px solid var(--l4)', cursor: 'pointer' }} onClick={() => go('ledger')}>
@@ -394,7 +395,25 @@ export const FactoryDashboardPage: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      {(dashboardData?.running_orders || orders).map((o: any) => {
+                      {(dashboardData?.running_orders || orders).length === 0 ? (
+                        <tr>
+                          <td colSpan={9} style={{ textAlign: 'center', padding: '36px 16px', color: 'var(--muted)' }}>
+                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+                              <Layers size={28} style={{ opacity: 0.5 }} />
+                              <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>
+                                {language === 'en' ? 'No running orders currently' : 'বর্তমানে কোনো চলমান অর্ডার নেই'}
+                              </div>
+                              <p style={{ margin: 0, fontSize: '0.82rem', maxWidth: 360 }}>
+                                {language === 'en' ? 'Create a new subcontract order to assign machines and start production tracking.' : 'নতুন সাবকন্ট্রাক্ট অর্ডার তৈরি করে মেশিন বরাদ্দ করুন এবং প্রোডাকশন ট্র্যাকিং শুরু করুন।'}
+                              </p>
+                              <button onClick={() => go('neworder')} className="btn pri sm" style={{ marginTop: 6 }}>
+                                <Plus size={14} style={{ marginRight: 4 }} /> {t('dash.orders_add_btn')}
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ) : (
+                        (dashboardData?.running_orders || orders).map((o: any) => {
                         const totalKg = o.order_kg ?? o.lines?.reduce((a: any, b: any) => a + b.orderKg, 0) ?? 10000;
                         const knitKg = o.knit_kg ?? o.lines?.reduce((a: any, b: any) => a + b.knitKg, 0) ?? 6000;
                         const delivKg = o.deliv_kg ?? o.lines?.reduce((a: any, b: any) => a + b.delivKg, 0) ?? 4000;
@@ -431,7 +450,8 @@ export const FactoryDashboardPage: React.FC = () => {
                             </td>
                           </tr>
                         );
-                      })}
+                      })
+                    )}
                     </tbody>
                   </table>
                 </div>
