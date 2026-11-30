@@ -527,9 +527,6 @@ export const AuthScreen: React.FC = () => {
           <b>নিটখাতা</b>
           <div className="small muted">{isUp ? 'নতুন অ্যাকাউন্ট খুলুন' : 'আপনার অ্যাকাউন্টে ঢুকুন'}</div>
         </div>
-        <span className="proto" style={{ marginLeft: 'auto' }}>
-          প্রোটোটাইপ
-        </span>
       </div>
 
       <div className="lg-tabs" role="tablist">
@@ -603,7 +600,7 @@ export const AuthScreen: React.FC = () => {
         <button type="button" onClick={() => { setScreen('site'); navigate('/home'); }}>
           ← নিটখাতা হোম
         </button>
-        <span>লগইন ও পোর্টাল (প্রোটোটাইপ)</span>
+        <span>লগইন ও পোর্টাল</span>
       </div>
 
       <div className="lg">
