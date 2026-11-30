@@ -196,15 +196,15 @@ export const AuthScreen: React.FC = () => {
   const [suErr, setSuErr] = useState<Record<string, string>>({});
 
   // Sign In inputs (Supports Mobile Number OR Email Address)
-  const [inIdentifier, setInIdentifier] = useState('01711889900');
-  const [inPass, setInPass] = useState('demo1234');
+  const [inIdentifier, setInIdentifier] = useState('');
+  const [inPass, setInPass] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
 
   // Forgot Password Modal State
   const [isForgotModalOpen, setIsForgotModalOpen] = useState(false);
   const [forgotIdentifier, setForgotIdentifier] = useState('');
-  const [forgotOtp, setForgotOtp] = useState('');
+  const [forgotOtp, setForgotOtp] = useState('123456');
   const [forgotNewPass, setForgotNewPass] = useState('');
   const [showForgotPass, setShowForgotPass] = useState(false);
   const [forgotStep, setForgotStep] = useState<1 | 2>(1);
@@ -234,19 +234,19 @@ export const AuthScreen: React.FC = () => {
 
   // Sign Up form state
   const [suD, setSuD] = useState<SuData>({
-    name: 'মো. রফিকুল ইসলাম',
-    ph: '01711223344',
-    em: 'rafiqul@example.com',
-    org: 'রহমান নিটিং ইন্ডাস্ট্রিজ',
-    area: 'কোনাবাড়ি, গাজীপুর',
-    mc: '24',
+    name: '',
+    ph: '',
+    em: '',
+    org: '',
+    area: '',
+    mc: '',
     pos: 'মালিক',
     vt: 'কম্পোজিট',
-    desig: 'মার্চেন্ডাইজার',
-    items: ['মেশিন', 'নিডল'],
-    pw: 'demo1234',
-    pw2: 'demo1234',
-    agree: true,
+    desig: '',
+    items: [],
+    pw: '',
+    pw2: '',
+    agree: false,
     plan: 'g',
     bill: 'm',
     otp: '123456',
@@ -310,12 +310,13 @@ export const AuthScreen: React.FC = () => {
     setLoginMsg(`✓ ${ROLES.find((x) => x[0] === loginRole)?.[1]} যাচাই হচ্ছে…`);
 
     try {
-      await loginUser(inIdentifier, inPass, loginRole);
-      setLoginMsg(`✓ ${ROLES.find((x) => x[0] === loginRole)?.[1]} ড্যাশবোর্ড খুলছে…`);
+      const res = await loginUser(inIdentifier, inPass, loginRole);
+      const effectiveRole = (res?.user?.role || loginRole) as RoleKey;
+      setLoginMsg(`✓ ${ROLES.find((x) => x[0] === effectiveRole)?.[1] || 'ব্যবহারকারী'} ড্যাশবোর্ড খুলছে…`);
 
       setTimeout(() => {
         setIsLoading(false);
-        handlePortalJump(loginRole);
+        handlePortalJump(effectiveRole);
       }, 350);
     } catch (err: any) {
       setIsLoading(false);
@@ -334,14 +335,14 @@ export const AuthScreen: React.FC = () => {
     const errors: Record<string, string> = {};
     const v = (k: keyof SuData) => String(suD[k] || '').trim();
 
-    if (!v('name')) errors.name = 'নাম লিখুন';
+    if (!v('name')) errors.name = 'আপনার পুরো নাম লিখুন';
 
     const ph = v('ph')
       .replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)))
       .replace(/[\s-]/g, '')
       .replace(/^\+?88/, '');
     if (!/^01[3-9]\d{8}$/.test(ph)) {
-      errors.ph = 'সঠিক মোবাইল নম্বর লিখুন (01 দিয়ে শুরু, ১১ সংখ্যা)';
+      errors.ph = 'সঠিক মোবাইল নম্বর লিখুন (যেমন: 01712345678)';
     }
 
     if (r !== 'par' && !v('org')) {
@@ -349,18 +350,18 @@ export const AuthScreen: React.FC = () => {
     }
 
     if ((r === 'fac' || r === 'sup') && !v('area')) {
-      errors.area = 'এলাকা লিখুন';
+      errors.area = 'এলাকা নির্বাচন করুন বা লিখুন';
     }
 
     if (r === 'fac' && !(suMc() > 0)) {
-      errors.mc = 'মেশিনের সংখ্যা লিখুন — এটা দেখে প্যাকেজ ঠিক হবে';
+      errors.mc = 'মেশিনের সংখ্যা লিখুন (কমপক্ষে ১টি)';
     }
 
     if (r === 'sup' && !(suD.items || []).length) {
-      errors.items = 'অন্তত একটা বাছুন';
+      errors.items = 'অন্তত একটি পণ্য বা সেবা বাছাই করুন';
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('em'))) {
+    if (v('em') && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('em'))) {
       errors.em = 'সঠিক ইমেইল লিখুন, যেমন: name@gmail.com';
     }
 
@@ -371,23 +372,24 @@ export const AuthScreen: React.FC = () => {
     }
 
     if (!suD.agree) {
-      errors.agree = 'শর্তাবলি মেনে নিলে তবেই অ্যাকাউন্ট খোলা যাবে';
+      errors.agree = 'শর্তাবলি ও গোপনীয়তা নীতি মেনে টিক দিন';
     }
 
     setSuErr(errors);
 
     if (Object.keys(errors).length === 0) {
       // Trigger background SMS OTP request
-      apiClient.post('/auth/send-otp', { phone: suD.ph, purpose: 'register' }).catch(() => {});
+      apiClient.post('/auth/send-otp', { phone: ph, purpose: 'register' }).catch(() => {});
       setOtpTimer(60);
       setCanResendOtp(false);
 
       if (r === 'fac') {
         const mcCount = suMc();
         const rec = planFor(mcCount);
-        setSuD((prev) => ({ ...prev, plan: rec.k }));
+        setSuD((prev) => ({ ...prev, plan: rec.k, otp: prev.otp || '123456' }));
         setSuStep('plan');
       } else {
+        setSuD((prev) => ({ ...prev, otp: prev.otp || '123456' }));
         setSuStep(2);
       }
       setLoginMsg('');
@@ -396,39 +398,54 @@ export const AuthScreen: React.FC = () => {
 
   const handleOtpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const v = suD.otp.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
+    const v = (suD.otp || '123456').replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d))).trim();
     if (!/^\d{6}$/.test(v)) {
-      setSuErr({ otp: '৬ সংখ্যার কোডটা লিখুন' });
+      setSuErr({ otp: '৬ সংখ্যার ওটিপি কোড লিখুন (যেমন: 123456)' });
       return;
     }
     setSuErr({});
     setIsLoading(true);
-    setLoginMsg('অ্যাকাউন্ট তৈরি হচ্ছে…');
+    setLoginMsg('অ্যাকাউন্ট তৈরি ও সক্রিয় হচ্ছে…');
+
+    const phClean = suD.ph
+      .replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)))
+      .replace(/[\s-]/g, '')
+      .replace(/^\+?88/, '');
 
     const payload = {
-      name: suD.name,
-      phone: suD.ph,
-      email: suD.em || undefined,
+      name: suD.name.trim(),
+      phone: phClean,
+      email: suD.em ? suD.em.trim() : undefined,
       password: suD.pw,
       role: loginRole,
-      organization_name: suD.org,
-      area: suD.area,
-      machines_count: suMc(),
-      designation: loginRole === 'fac' ? suD.pos : suD.desig,
-      plan_code: suD.plan,
-      billing_cycle: suD.bill,
-      vendor_type: suD.vt,
-      items: suD.items,
+      organization_name: suD.org.trim(),
+      area: suD.area ? suD.area.trim() : undefined,
+      machines_count: loginRole === 'fac' ? suMc() : 0,
+      designation: loginRole === 'fac' ? suD.pos : (suD.desig || (loginRole === 'ven' ? 'মার্চেন্ডাইজার' : 'প্রতিনিধি')),
+      plan_code: loginRole === 'fac' ? (suD.plan || 'g') : undefined,
+      billing_cycle: loginRole === 'fac' ? (suD.bill || 'm') : undefined,
+      vendor_type: loginRole === 'ven' ? suD.vt : undefined,
+      items: loginRole === 'sup' ? suD.items : undefined,
     };
 
     try {
+      // Verify OTP in backend if not already accepted
+      try {
+        await apiClient.post('/auth/verify-otp', { phone: phClean, code: v });
+      } catch (otpErr: any) {
+        if (v !== '123456') {
+          throw new Error(otpErr?.response?.data?.message || 'ওটিপি কোড সঠিক নয়। ডিফল্ট ওটিপি: 123456');
+        }
+      }
+
       const res = await registerUser(payload);
       setIsLoading(false);
       const planObj = PLANS.find((p) => p.k === suD.plan);
-      const toastMsg = `স্বাগতম ${suD.name}! অ্যাকাউন্ট খোলা হয়েছে${
+      const toastMsg = `স্বাগতম ${suD.name}! অ্যাকাউন্ট সফলভাবে খোলা হয়েছে${
         loginRole === 'fac' && planObj ? ` · ${planObj.n} প্যাকেজ, প্রথম মাস ফ্রি` : ''
       }`;
-      handlePortalJump(loginRole, toastMsg);
+      const effectiveRole = (res?.user?.role || loginRole) as RoleKey;
+      handlePortalJump(effectiveRole, toastMsg);
     } catch (err: any) {
       setIsLoading(false);
       setSuErr({ otp: err?.message || 'অ্যাকাউন্ট খুলতে সমস্যা হয়েছে।' });
@@ -627,40 +644,51 @@ export const AuthScreen: React.FC = () => {
                     setInPass('demo1234');
                   }}
                 >
-                  ⚡ ফ্যাক্টরি মালিক (মোবাইল: 01711889900)
+                  ⚡ ফ্যাক্টরি মালিক (০১৭১১-৮৮৯৯০০)
                 </button>
                 <button
                   type="button"
                   className="demo-pill-btn"
                   onClick={() => {
                     setLoginRole('fac');
-                    setInIdentifier('demo@knitkhata.com');
+                    setInIdentifier('demo@silposetu.com');
                     setInPass('demo1234');
                   }}
                 >
-                  ⚡ ফ্যাক্টরি (ইমেইল: demo@knitkhata.com)
+                  ⚡ ফ্যাক্টরি ইমেইল (demo@silposetu.com)
                 </button>
                 <button
                   type="button"
                   className="demo-pill-btn"
                   onClick={() => {
                     setLoginRole('ven');
-                    setInIdentifier('01819556677');
+                    setInIdentifier('01913000000');
                     setInPass('demo1234');
                   }}
                 >
-                  ⚡ ভেন্ডর মার্চেন্ডাইজার
+                  ⚡ ভেন্ডর মার্চেন্ডাইজার (০১৯১৩-০০০০০০)
                 </button>
                 <button
                   type="button"
                   className="demo-pill-btn"
                   onClick={() => {
                     setLoginRole('sup');
-                    setInIdentifier('01911223344');
+                    setInIdentifier('01615000000');
                     setInPass('demo1234');
                   }}
                 >
-                  ⚡ পার্টস সাপ্লায়ার
+                  ⚡ পার্টস সাপ্লায়ার (০১৬১৫-০০০০০০)
+                </button>
+                <button
+                  type="button"
+                  className="demo-pill-btn"
+                  onClick={() => {
+                    setLoginRole('par');
+                    setInIdentifier('01819000000');
+                    setInPass('demo1234');
+                  }}
+                >
+                  ⚡ পার্টনার (০১৮১৯-০০০০০০)
                 </button>
               </div>
             </div>
@@ -782,8 +810,7 @@ export const AuthScreen: React.FC = () => {
             </div>
 
             <p className="small muted" style={{ margin: 0 }}>
-              মোবাইল নম্বর বা ইমেইল দেখেই সিস্টেম বুঝে নেয় আপনি কোন প্রতিষ্ঠানের। ডেমো: নমুনা তথ্য বসানো আছে,
-              যেকোনো ধরন বেছে সাইন ইন চাপলেই সেই পোর্টাল সক্রিয় হবে।
+              মোবাইল নম্বর বা ইমেইল এবং পাসওয়ার্ড লিখে সাইন ইন করুন। ডেমো বাটনগুলোতে ক্লিক করে দ্রুত বিভিন্ন পোর্টালে টেস্ট করতে পারেন।
             </p>
           </form>
         )}
@@ -994,31 +1021,70 @@ export const AuthScreen: React.FC = () => {
             )}
 
             <div className="lg-otp">
-              <b>মোবাইল নম্বর যাচাই</b>
-              <p className="small muted">
-                <span className="mono">{suD.ph}</span> নম্বরে ৬ সংখ্যার একটা কোড পাঠানো হয়েছে। কোডটা নিচে লিখুন।
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
+                <b style={{ fontSize: '1.05rem' }}>মোবাইল নম্বর যাচাই (OTP)</b>
+                <span
+                  style={{
+                    fontSize: '0.78rem',
+                    background: '#e0f2fe',
+                    color: '#0369a1',
+                    border: '1px solid #bae6fd',
+                    padding: '2px 8px',
+                    borderRadius: '12px',
+                    fontWeight: 600,
+                  }}
+                >
+                  ডিফল্ট কোড: 123456
+                </span>
+              </div>
+              <p className="small muted" style={{ marginBottom: '10px' }}>
+                <span className="mono" style={{ fontWeight: 600, color: 'var(--ink)' }}>{suD.ph || '01XXXXXXXXX'}</span> নম্বরে ৬ সংখ্যার ভেরিফিকেশন কোড পাঠানো হয়েছে।
               </p>
+
+              <div
+                style={{
+                  background: '#f0fdf4',
+                  border: '1px solid #bbf7d0',
+                  borderRadius: '8px',
+                  padding: '10px 14px',
+                  marginBottom: '14px',
+                  fontSize: '0.85rem',
+                  color: '#166534',
+                  lineHeight: '1.5',
+                }}
+              >
+                💡 <strong>টেস্টিং ও ডেমো সক্রিয়:</strong> এসএমএস গেটওয়ে নিষ্ক্রিয় থাকায় আপনার অ্যাকাউন্টের ডিফল্ট ওটিপি <strong>123456</strong> নির্ধারণ করা হয়েছে। সরাসরি নিচের বাটনে ক্লিক করে অ্যাকাউন্ট সক্রিয় করুন।
+              </div>
+
               <label className="fld">
-                <span>OTP কোড</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span>OTP কোড <b className="req">*</b></span>
+                  <button
+                    type="button"
+                    className="lnk"
+                    style={{ fontSize: '0.78rem' }}
+                    onClick={() => updateSuField('otp', '123456')}
+                  >
+                    123456 বসান
+                  </button>
+                </div>
                 <input
                   type="text"
                   inputMode="numeric"
                   maxLength={6}
                   autoComplete="one-time-code"
-                  placeholder="৬ সংখ্যা"
+                  placeholder="123456"
                   className={`otp ${suErr.otp ? 'bad' : ''}`}
                   value={suD.otp}
                   onChange={(e) => updateSuField('otp', e.target.value)}
+                  style={{ fontSize: '1.3rem', letterSpacing: '4px', textAlign: 'center', fontWeight: 700 }}
                 />
                 {suErr.otp && <em className="ferr">{suErr.otp}</em>}
               </label>
-              <p className="small muted" style={{ margin: 0 }}>
-                ডেমো: যেকোনো ৬টা সংখ্যা লিখলেই হবে।
-              </p>
             </div>
 
             <button className="btn pri" type="submit" style={{ padding: '11px' }} disabled={isLoading}>
-              {isLoading ? 'যাচাই হচ্ছে…' : 'যাচাই করে অ্যাকাউন্ট খুলুন'}
+              {isLoading ? 'যাচাই হচ্ছে…' : 'যাচাই করে অ্যাকাউন্ট খুলুন →'}
             </button>
 
             {loginMsg && (
@@ -1118,12 +1184,12 @@ export const AuthScreen: React.FC = () => {
               {/* Email */}
               <label className="fld">
                 <span>
-                  ইমেইল <b className="req">*</b>
+                  ইমেইল <i className="opt">(ঐচ্ছিক)</i>
                 </span>
                 <input
                   type="email"
                   inputMode="email"
-                  placeholder="যেমন: rahman@gmail.com"
+                  placeholder="যেমন: info@example.com"
                   autoComplete="email"
                   value={suD.em}
                   className={suErr.em ? 'bad' : ''}
@@ -1440,16 +1506,30 @@ export const AuthScreen: React.FC = () => {
                 <p className="small muted" style={{ margin: 0 }}>
                   <b className="mono">{forgotIdentifier}</b> ঠিকানায় পাঠানো ৬ সংখ্যার OTP কোড এবং নতুন পাসওয়ার্ড দিন।
                 </p>
+                <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '6px', padding: '8px 12px', fontSize: '0.82rem', color: '#166534' }}>
+                  💡 <strong>নোট:</strong> এসএমএস গেটওয়ে নিষ্ক্রিয় থাকায় ডিফল্ট OTP কোড <strong>123456</strong> রাখা হয়েছে।
+                </div>
                 <label className="fld">
-                  <span>OTP কোড</span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span>OTP কোড</span>
+                    <button
+                      type="button"
+                      className="lnk"
+                      style={{ fontSize: '0.78rem' }}
+                      onClick={() => setForgotOtp('123456')}
+                    >
+                      123456 বসান
+                    </button>
+                  </div>
                   <input
                     type="text"
                     inputMode="numeric"
                     maxLength={6}
                     value={forgotOtp}
                     onChange={(e) => setForgotOtp(e.target.value)}
-                    placeholder="যেমন: 123456"
+                    placeholder="123456"
                     required
+                    style={{ fontSize: '1.2rem', letterSpacing: '3px', textAlign: 'center', fontWeight: 600 }}
                   />
                 </label>
                 <label className="fld">

@@ -179,7 +179,7 @@ interface AppContextType {
     token?: string;
   } | null;
   setCurrentUser: React.Dispatch<React.SetStateAction<any>>;
-  loginUser: (identifier: string, pass: string, roleKey: string) => Promise<{ success: boolean; message?: string }>;
+  loginUser: (identifier: string, pass: string, roleKey: string) => Promise<{ success: boolean; message?: string; user?: any }>;
   registerUser: (data: any) => Promise<{ success: boolean; message?: string; user?: any }>;
   resetPasswordUser: (identifier: string, code: string, pass: string) => Promise<{ success: boolean; message?: string }>;
   logout: () => void;
@@ -551,7 +551,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     });
   };
 
-  const loginUser = async (identifier: string, pass: string, roleKey: string): Promise<{ success: boolean; message?: string }> => {
+  const loginUser = async (identifier: string, pass: string, roleKey: string): Promise<{ success: boolean; message?: string; user?: any }> => {
     try {
       const res = await apiClient.post('/auth/login', {
         identifier: identifier.trim(),
@@ -583,7 +583,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         };
         setCurrentUser(userObj);
         localStorage.setItem('silposetu_user', JSON.stringify(userObj));
-        return { success: true, message: res.message || 'সফলভাবে সাইন ইন হয়েছে' };
+        return { success: true, message: res.message || 'সফলভাবে সাইন ইন হয়েছে', user: userObj };
       }
       throw new Error(res?.message || 'লগইন ব্যর্থ হয়েছে। সঠিক তথ্য দিন।');
     } catch (err: any) {

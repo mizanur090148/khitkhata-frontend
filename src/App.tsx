@@ -3,6 +3,8 @@ import { Routes, Route, Navigate, useParams } from 'react-router-dom';
 import { useApp } from '@/context/AppContext';
 import {
   HomePage,
+  SignInPage,
+  SignUpPage,
   AuthPage,
   FactoryLayout,
   FactoryDashboardPage,
@@ -104,9 +106,9 @@ export const AppContent: React.FC = () => {
         <Route path="/supplier/:view" element={<SupplierPortalPage />} />
 
         {/* Authentication */}
-        <Route path="/login" element={<AuthPage />} />
+        <Route path="/login" element={<SignInPage />} />
         <Route path="/auth" element={<Navigate to="/login" replace />} />
-        <Route path="/register" element={<AuthPage />} />
+        <Route path="/register" element={<SignUpPage />} />
 
         {/* Fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />
