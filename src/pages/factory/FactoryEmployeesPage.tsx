@@ -48,6 +48,7 @@ interface EmployeeRecord {
   machine_assigned: string;
   machine_info: EmployeeMachineInfo | null;
   daily_wage: number;
+  basic_salary: number;
   monthly_estimate_tk: number;
   joining_date: string | null;
   status: 'active' | 'on_leave' | 'inactive' | string;
@@ -68,6 +69,7 @@ interface EmployeeSummary {
   supervisors: number;
   others: number;
   total_daily_wage: number;
+  total_basic_salary?: number;
   est_monthly_payroll: number;
 }
 
@@ -144,13 +146,13 @@ export const FactoryEmployeesPage: React.FC = () => {
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [shiftFilter, setShiftFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
+  const [viewMode, setViewMode] = useState<'grid' | 'table'>('table');
   const [page, setPage] = useState<number>(1);
-  const [perPage, setPerPage] = useState<number>(9);
+  const [perPage, setPerPage] = useState<number>(10);
   const [pagination, setPagination] = useState({
     current_page: 1,
     last_page: 1,
-    per_page: 9,
+    per_page: 10,
     total: 0,
     from: 0,
     to: 0,
@@ -167,7 +169,8 @@ export const FactoryEmployeesPage: React.FC = () => {
   const [formDesignation, setFormDesignation] = useState('নিটিং অপারেটর');
   const [formShift, setFormShift] = useState('A');
   const [formMachine, setFormMachine] = useState('');
-  const [formDailyWage, setFormDailyWage] = useState('700');
+  const [formDailyWage, setFormDailyWage] = useState('');
+  const [formBasicSalary, setFormBasicSalary] = useState('');
   const [formJoiningDate, setFormJoiningDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [formStatus, setFormStatus] = useState<'active' | 'on_leave' | 'inactive'>('active');
   const [formNotes, setFormNotes] = useState('');
@@ -276,7 +279,8 @@ export const FactoryEmployeesPage: React.FC = () => {
     setFormDesignation('নিটিং অপারেটর');
     setFormShift('A');
     setFormMachine('');
-    setFormDailyWage('700');
+    setFormDailyWage('');
+    setFormBasicSalary('');
     setFormJoiningDate(new Date().toISOString().slice(0, 10));
     setFormStatus('active');
     setFormNotes('');
@@ -293,7 +297,8 @@ export const FactoryEmployeesPage: React.FC = () => {
     setFormDesignation(emp.designation || '');
     setFormShift(emp.shift || 'A');
     setFormMachine(emp.machine_assigned || '');
-    setFormDailyWage(String(emp.daily_wage ?? 500));
+    setFormDailyWage(emp.daily_wage > 0 ? String(emp.daily_wage) : '');
+    setFormBasicSalary(emp.basic_salary > 0 ? String(emp.basic_salary) : '');
     setFormJoiningDate(emp.joining_date || new Date().toISOString().slice(0, 10));
     setFormStatus((emp.status as any) || 'active');
     setFormNotes(emp.notes || '');
@@ -321,7 +326,6 @@ export const FactoryEmployeesPage: React.FC = () => {
       const meta = EMPLOYEE_TYPES.find((x) => x.key === roleKey);
       if (meta) {
         setFormDesignation(meta.defaultDesigBn);
-        setFormDailyWage(meta.defaultWage);
       }
     }
   };
@@ -347,7 +351,8 @@ export const FactoryEmployeesPage: React.FC = () => {
         designation: formDesignation.trim() || null,
         shift: formShift,
         machine_assigned: formMachine.trim() || null,
-        daily_wage: parseFloat(formDailyWage || '0') || 0,
+        daily_wage: formDailyWage.trim() !== '' ? (parseFloat(formDailyWage) || 0) : null,
+        basic_salary: formBasicSalary.trim() !== '' ? (parseFloat(formBasicSalary) || 0) : null,
         joining_date: formJoiningDate || null,
         status: formStatus,
         notes: formNotes.trim() || null,
@@ -635,6 +640,22 @@ export const FactoryEmployeesPage: React.FC = () => {
             >
               <button
                 type="button"
+                onClick={() => setViewMode('table')}
+                style={{
+                  padding: '6px 10px',
+                  border: 0,
+                  cursor: 'pointer',
+                  background: viewMode === 'table' ? 'var(--accent)' : 'var(--surface)',
+                  color: viewMode === 'table' ? '#fff' : 'var(--muted)',
+                  display: 'grid',
+                  placeItems: 'center',
+                }}
+                title="List View"
+              >
+                <List size={15} />
+              </button>
+              <button
+                type="button"
                 onClick={() => setViewMode('grid')}
                 style={{
                   padding: '6px 10px',
@@ -648,22 +669,6 @@ export const FactoryEmployeesPage: React.FC = () => {
                 title="Card View"
               >
                 <LayoutGrid size={15} />
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('table')}
-                style={{
-                  padding: '6px 10px',
-                  border: 0,
-                  cursor: 'pointer',
-                  background: viewMode === 'table' ? 'var(--accent)' : 'var(--surface)',
-                  color: viewMode === 'table' ? '#fff' : 'var(--muted)',
-                  display: 'grid',
-                  placeItems: 'center',
-                }}
-                title="Table View"
-              >
-                <List size={15} />
               </button>
             </div>
           </div>
@@ -779,8 +784,8 @@ export const FactoryEmployeesPage: React.FC = () => {
                     </span>
                   </div>
 
-                  {/* 3-Column Metrics Strip */}
-                  <div className="mc-card-metrics">
+                  {/* 2x2 Metrics Strip */}
+                  <div className="mc-card-metrics" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
                     <div className="mc-metric">
                       <span>{isEn ? 'Shift' : 'শিফট'}</span>
                       <strong>{isEn ? `Shift ${emp.shift}` : `শিফট ${emp.shift}`}</strong>
@@ -791,7 +796,11 @@ export const FactoryEmployeesPage: React.FC = () => {
                     </div>
                     <div className="mc-metric">
                       <span>{isEn ? 'Daily Wage' : 'দৈনিক মজুরি'}</span>
-                      <strong>{formatTk(emp.daily_wage)}</strong>
+                      <strong>{emp.daily_wage > 0 ? formatTk(emp.daily_wage) : '—'}</strong>
+                    </div>
+                    <div className="mc-metric">
+                      <span>{isEn ? 'Basic Salary' : 'মূল বেতন'}</span>
+                      <strong>{emp.basic_salary > 0 ? formatTk(emp.basic_salary) : '—'}</strong>
                     </div>
                   </div>
 
@@ -886,6 +895,7 @@ export const FactoryEmployeesPage: React.FC = () => {
                 <th>{isEn ? 'Shift' : 'শিফট'}</th>
                 <th>{isEn ? 'Machine' : 'মেশিন'}</th>
                 <th className="n">{isEn ? 'Daily Wage' : 'দৈনিক মজুরি'}</th>
+                <th className="n">{isEn ? 'Basic Salary' : 'মূল বেতন'}</th>
                 <th>{isEn ? 'Status' : 'অবস্থা'}</th>
                 <th style={{ textAlign: 'right' }}>{isEn ? 'Actions' : 'অ্যাকশন'}</th>
               </tr>
@@ -908,7 +918,8 @@ export const FactoryEmployeesPage: React.FC = () => {
                     <td className="mono" style={{ fontSize: '0.84rem' }}>{emp.mobile || '—'}</td>
                     <td className="mono">{emp.shift}</td>
                     <td className="mono" style={{ fontWeight: 600 }}>{emp.machine_assigned || '—'}</td>
-                    <td className="n mono">{formatTk(emp.daily_wage)}</td>
+                    <td className="n mono">{emp.daily_wage > 0 ? formatTk(emp.daily_wage) : '—'}</td>
+                    <td className="n mono">{emp.basic_salary > 0 ? formatTk(emp.basic_salary) : '—'}</td>
                     <td>
                       <span className={`mc-status-badge ${st.cls}`}>
                         <span className="dot" />
@@ -975,7 +986,7 @@ export const FactoryEmployeesPage: React.FC = () => {
                   fontWeight: 600,
                 }}
               >
-                {[6, 9, 12, 24, 50].map((n) => (
+                {[10, 15, 25, 50].map((n) => (
                   <option key={n} value={n}>
                     {formatNum(n)}
                   </option>
@@ -1132,18 +1143,24 @@ export const FactoryEmployeesPage: React.FC = () => {
 
             {/* Body */}
             <div style={{ padding: '18px 22px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 14 }}>
-              {/* Wage & Activity Strip */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
+              {/* Wage, Salary & Activity Strip */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(125px, 1fr))', gap: 10 }}>
                 <div className="mc-metric" style={{ padding: 12 }}>
                   <span>{isEn ? 'Daily Wage' : 'দৈনিক মজুরি'}</span>
                   <strong style={{ fontSize: '1.05rem', color: 'var(--accent)' }}>
-                    {formatTk(viewEmployee.daily_wage)}
+                    {viewEmployee.daily_wage > 0 ? formatTk(viewEmployee.daily_wage) : '—'}
                   </strong>
                 </div>
                 <div className="mc-metric" style={{ padding: 12 }}>
-                  <span>{isEn ? 'Est. Monthly (26d)' : 'মাসিক (২৬ দিন)'}</span>
+                  <span>{isEn ? 'Basic Salary' : 'মূল বেতন'}</span>
                   <strong style={{ fontSize: '1.05rem', color: 'var(--ok)' }}>
-                    {formatTk(viewEmployee.monthly_estimate_tk)}
+                    {viewEmployee.basic_salary > 0 ? formatTk(viewEmployee.basic_salary) : '—'}
+                  </strong>
+                </div>
+                <div className="mc-metric" style={{ padding: 12 }}>
+                  <span>{isEn ? 'Est. Monthly' : 'মাসিক আনুমানিক'}</span>
+                  <strong style={{ fontSize: '1.05rem', color: 'var(--ink)' }}>
+                    {viewEmployee.monthly_estimate_tk > 0 ? formatTk(viewEmployee.monthly_estimate_tk) : '—'}
                   </strong>
                 </div>
                 <div className="mc-metric" style={{ padding: 12 }}>
@@ -1480,10 +1497,23 @@ export const FactoryEmployeesPage: React.FC = () => {
                     </div>
                     <div style={{ fontSize: '0.78rem', color: 'var(--muted)', marginTop: 2 }}>
                       {formDesignation || formType} · {isEn ? `Shift ${formShift}` : `শিফট ${formShift}`}
-                      {formMachine ? ` · ${formMachine}` : ''} ·{' '}
-                      <strong className="mono" style={{ color: 'var(--ink)' }}>
-                        {formatTk(parseFloat(formDailyWage || '0') || 0)}/{isEn ? 'day' : 'দিন'}
-                      </strong>
+                      {formMachine ? ` · ${formMachine}` : ''}
+                      {(parseFloat(formDailyWage || '0') || 0) > 0 && (
+                        <>
+                          {' · '}
+                          <strong className="mono" style={{ color: 'var(--ink)' }}>
+                            {formatTk(parseFloat(formDailyWage || '0') || 0)}/{isEn ? 'day' : 'দিন'}
+                          </strong>
+                        </>
+                      )}
+                      {(parseFloat(formBasicSalary || '0') || 0) > 0 && (
+                        <>
+                          {' · '}
+                          <strong className="mono" style={{ color: 'var(--ok)' }}>
+                            {formatTk(parseFloat(formBasicSalary || '0') || 0)}/{isEn ? 'mo' : 'মাস'}
+                          </strong>
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -1732,42 +1762,44 @@ export const FactoryEmployeesPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                  {/* Assigned Machine (Dynamic from factory_machines!) */}
-                  <label className="fld" style={{ margin: 0 }}>
-                    <span style={{ fontSize: '0.82rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                      <Cpu size={12} />
-                      {isEn ? 'Assigned Machine (optional)' : 'নির্ধারিত মেশিন (ঐচ্ছিক)'}
-                    </span>
-                    <select
-                      value={formMachine}
-                      onChange={(e) => setFormMachine(e.target.value)}
-                      style={{
-                        padding: '9px 10px',
-                        borderRadius: 8,
-                        border: '1px solid var(--line)',
-                        background: 'var(--surface2)',
-                      }}
-                    >
-                      <option value="">{isEn ? '— Unassigned —' : '— কোনো মেশিন নির্ধারিত নয় —'}</option>
-                      {factoryMachines.map((m) => (
-                        <option key={m.code} value={m.code}>
-                          {m.code} {m.spec_label ? `(${m.spec_label})` : ''} {m.brand ? `· ${m.brand}` : ''}
-                        </option>
-                      ))}
-                      {formMachine && !factoryMachines.some((m) => m.code === formMachine) && (
-                        <option value={formMachine}>{formMachine}</option>
-                      )}
-                    </select>
-                  </label>
+                {/* Assigned Machine (Dynamic from factory_machines!) */}
+                <label className="fld" style={{ margin: 0 }}>
+                  <span style={{ fontSize: '0.82rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    <Cpu size={12} />
+                    {isEn ? 'Assigned Machine (optional)' : 'নির্ধারিত মেশিন (ঐচ্ছিক)'}
+                  </span>
+                  <select
+                    value={formMachine}
+                    onChange={(e) => setFormMachine(e.target.value)}
+                    style={{
+                      padding: '9px 10px',
+                      borderRadius: 8,
+                      border: '1px solid var(--line)',
+                      background: 'var(--surface2)',
+                    }}
+                  >
+                    <option value="">{isEn ? '— Unassigned —' : '— কোনো মেশিন নির্ধারিত নয় —'}</option>
+                    {factoryMachines.map((m) => (
+                      <option key={m.code} value={m.code}>
+                        {m.code} {m.spec_label ? `(${m.spec_label})` : ''} {m.brand ? `· ${m.brand}` : ''}
+                      </option>
+                    ))}
+                    {formMachine && !factoryMachines.some((m) => m.code === formMachine) && (
+                      <option value={formMachine}>{formMachine}</option>
+                    )}
+                  </select>
+                </label>
 
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                   {/* Daily Wage */}
                   <label className="fld" style={{ margin: 0 }}>
                     <span style={{ fontSize: '0.82rem', fontWeight: 600, display: 'flex', justifyContent: 'space-between' }}>
-                      <span>{isEn ? 'Daily Wage (Tk) *' : 'দৈনিক মজুরি (টাকা) *'}</span>
-                      <small style={{ color: 'var(--ok)', fontWeight: 600 }}>
-                        ≈ {formatTk(previewMonthly)}/{isEn ? 'mo' : 'মাস'}
-                      </small>
+                      <span>{isEn ? 'Daily Wage' : 'দৈনিক মজুরি'}</span>
+                      {previewMonthly > 0 && (
+                        <small style={{ color: 'var(--ok)', fontWeight: 600 }}>
+                          ≈ {formatTk(previewMonthly)}/{isEn ? 'mo' : 'মাস'}
+                        </small>
+                      )}
                     </span>
                     <input
                       type="number"
@@ -1776,7 +1808,29 @@ export const FactoryEmployeesPage: React.FC = () => {
                       step="10"
                       value={formDailyWage}
                       onChange={(e) => setFormDailyWage(e.target.value)}
-                      required
+                      placeholder={isEn ? 'e.g. 700' : 'যেমন: ৭০০'}
+                      style={{
+                        padding: '9px 11px',
+                        borderRadius: 8,
+                        border: '1px solid var(--line)',
+                        background: 'var(--surface2)',
+                      }}
+                    />
+                  </label>
+
+                  {/* Basic Salary */}
+                  <label className="fld" style={{ margin: 0 }}>
+                    <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>
+                      {isEn ? 'Basic Salary' : 'মূল বেতন'}
+                    </span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={1000000}
+                      step="100"
+                      value={formBasicSalary}
+                      onChange={(e) => setFormBasicSalary(e.target.value)}
+                      placeholder={isEn ? 'e.g. 15000' : 'যেমন: ১৫০০০'}
                       style={{
                         padding: '9px 11px',
                         borderRadius: 8,
