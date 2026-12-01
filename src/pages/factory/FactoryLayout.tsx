@@ -23,6 +23,7 @@ export const KK_ICONS: Record<string, string> = {
   yarn: '<circle cx="12" cy="12" r="8"/><path d="M6 8c4 1 8 5 9 11M9 4.5c3 2 6 6 7 12M4.5 13c3-.5 7 1 10 6"/>',
   box: '<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/>',
   search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+  mach: '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>',
 };
 
 export const NAV_FAC: ([ 'grp', string ] | [ string, string, string, string ])[] = [
@@ -50,6 +51,7 @@ export const NAV_FAC: ([ 'grp', string ] | [ string, string, string, string ])[]
 
   ['grp', 'সেটিংস'],
   ['profile', 'প্রোফাইল ও সেটিংস', 'usr', '/dashboard/profile'],
+  ['machines', 'My Machines', 'mach', '/dashboard/machines'],
   ['users', 'ইউজার ও পারমিশন', 'usr', '/dashboard/users'],
   ['wa', 'WhatsApp রিপোর্ট', 'wa', '/dashboard/wa'],
 
@@ -110,6 +112,7 @@ export const FactoryLayout: React.FC = () => {
     acc: 'nav.acc',
     att: 'nav.att',
     profile: 'nav.profile',
+    machines: 'nav.machines',
     users: 'nav.users',
     wa: 'nav.wa',
     pdash: 'nav.pdash',

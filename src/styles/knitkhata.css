@@ -2362,6 +2362,295 @@ tr.totrow td{background:var(--surface2);font-weight:600}
   animation: spin 0.8s linear infinite;
 }
 
+/* ==========================================================================
+   MY MACHINES — MODERN INDUSTRIAL CARD DESIGN
+   ========================================================================== */
+.mc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 16px;
+}
+
+.mc-card {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.04);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.mc-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.09);
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+}
+
+.mc-card-accent {
+  height: 4px;
+  width: 100%;
+  background: var(--accent);
+}
+.mc-card.st-run .mc-card-accent { background: linear-gradient(90deg, #16a34a, #22c55e); }
+.mc-card.st-free .mc-card-accent { background: linear-gradient(90deg, #d97706, #f59e0b); }
+.mc-card.st-maint .mc-card-accent { background: linear-gradient(90deg, #dc2626, #ef4444); }
+.mc-card.st-idle .mc-card-accent { background: var(--grad); }
+
+.mc-card-body {
+  padding: 16px 18px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  flex: 1;
+}
+
+.mc-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mc-card-idwrap {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.mc-card-badge {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.mc-card.st-run .mc-card-badge { background: var(--ok-soft); color: var(--ok); border-color: color-mix(in srgb, var(--ok) 25%, transparent); }
+.mc-card.st-free .mc-card-badge { background: var(--yarn-soft); color: var(--yarn); border-color: color-mix(in srgb, var(--yarn) 25%, transparent); }
+.mc-card.st-maint .mc-card-badge { background: var(--bad-soft); color: var(--bad); border-color: color-mix(in srgb, var(--bad) 25%, transparent); }
+
+.mc-card-code {
+  font-family: var(--f-mono);
+  font-weight: 800;
+  font-size: 1.06rem;
+  color: var(--ink);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.mc-card-sub {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mc-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.mc-status-badge .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.mc-status-badge.st-run { background: var(--ok-soft); color: var(--ok); }
+.mc-status-badge.st-free { background: var(--yarn-soft); color: var(--warn); }
+.mc-status-badge.st-maint { background: var(--bad-soft); color: var(--bad); }
+.mc-status-badge.st-idle { background: var(--accent-soft); color: var(--accent); }
+
+.mc-card-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mc-metric {
+  background: var(--surface2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mc-metric span {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mc-metric strong {
+  font-family: var(--f-mono);
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mc-card-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.mc-card-banner.order {
+  background: var(--ok-soft);
+  color: var(--ok);
+  border: 1px solid color-mix(in srgb, var(--ok) 25%, transparent);
+}
+.mc-card-banner.free {
+  background: var(--yarn-soft);
+  color: var(--warn);
+  border: 1px solid color-mix(in srgb, var(--yarn) 30%, transparent);
+}
+
+.mc-card-fabrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.mc-fab-chip {
+  font-size: 0.73rem;
+  font-weight: 500;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--surface2);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+.mc-card-note {
+  font-size: 0.78rem;
+  color: var(--muted);
+  padding: 6px 10px;
+  border-left: 2.5px solid var(--accent);
+  background: var(--surface2);
+  border-radius: 0 7px 7px 0;
+  line-height: 1.4;
+}
+
+.mc-card-foot {
+  padding: 10px 16px;
+  background: var(--surface2);
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mc-seg-status {
+  display: inline-flex;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.mc-seg-status button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 7px;
+  padding: 5px 8px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.mc-seg-status button:hover {
+  color: var(--ink);
+  background: var(--surface2);
+}
+
+.mc-seg-status button.on-idle {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.mc-seg-status button.on-free {
+  background: var(--yarn-soft);
+  color: var(--warn);
+}
+.mc-seg-status button.on-down {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+
+.mc-card-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mc-action-btn {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.mc-action-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.mc-action-btn.danger {
+  padding: 5px 8px;
+  color: var(--muted);
+}
+.mc-action-btn.danger:hover {
+  border-color: var(--bad);
+  color: var(--bad);
+  background: var(--bad-soft);
+}
+
+
 
 
 

@@ -241,6 +241,7 @@ interface AppContextType {
   dashboardData: DashboardData | null;
   isDashboardSyncing: boolean;
   fetchDashboardData: () => Promise<void>;
+  fetchMachines: () => Promise<void>;
   quickProductionEntry: (entry: {
     machine_code: string;
     shift: string;
@@ -751,6 +752,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   };
 
+  const fetchMachines = async () => {
+    try {
+      const res = await apiClient.get('portal/machines');
+      if (res && res.success && res.data && Array.isArray(res.data.machines)) {
+        setMachines(res.data.machines);
+      }
+    } catch (err: any) {
+      console.warn('Machines sync failed:', err.message);
+    }
+  };
+
   const quickProductionEntry = async (entry: {
     machine_code: string;
     shift: string;
@@ -875,43 +887,78 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setPrintModal((prev) => ({ ...prev, isOpen: false, data: null }));
   };
 
-  // On Mount: Sync with Backend API Bootstrap
+  // Sync with Backend API whenever authenticated user session changes (login, register, reload, logout)
   useEffect(() => {
     try {
       localStorage.removeItem('silposetu_orders');
     } catch {}
 
-    if (currentUser?.token) {
-      apiClient.setToken(currentUser.token);
-      apiClient
-        .get('auth/me')
-        .then((res) => {
-          if (res?.data?.user) {
-            const u = res.data.user;
-            setCurrentUser((prev: any) => {
-              const updated = {
-                ...prev,
-                name: u.name,
-                phone: u.phone,
-                email: u.email,
-                role: u.role || prev?.role,
-                designation: u.designation,
-                organization_name: u.organization_name,
-                factory_id: u.factory_id,
-              };
-              localStorage.setItem('silposetu_user', JSON.stringify(updated));
-              return updated;
-            });
-          }
-        })
-        .catch(() => {
-          // Keep existing local user on network failure
-        });
+    // Reset tenant-scoped domain state before syncing to prevent cross-account leakage
+    setDashboardData(null);
+    setMachines([]);
+    setOrders([]);
+    setParties([]);
+    setOperators([]);
+    setRolls([]);
+    setProdLogs([]);
+    setQcLogs([]);
+    setQcInspections([]);
+    setDeliveryChallans([]);
+    setFactoryBills([]);
+    setExpenses([]);
+    setAttendance([]);
+    setUsers([]);
+    setThreads([]);
+    setFreeOffers([]);
+    setVouchers([]);
+
+    if (!currentUser?.token) {
+      apiClient.setToken(null);
+      return;
     }
+
+    apiClient.setToken(currentUser.token);
+
+    let cancelled = false;
+
+    apiClient
+      .get('auth/me')
+      .then((res) => {
+        if (cancelled) return;
+        if (res?.data?.user) {
+          const u = res.data.user;
+          setCurrentUser((prev: any) => {
+            if (!prev) return prev;
+            const changed =
+              prev.name !== u.name ||
+              prev.phone !== u.phone ||
+              prev.email !== u.email ||
+              prev.role !== (u.role || prev.role) ||
+              prev.factory_id !== u.factory_id;
+            if (!changed) return prev;
+            const updated = {
+              ...prev,
+              name: u.name,
+              phone: u.phone,
+              email: u.email,
+              role: u.role || prev?.role,
+              designation: u.designation,
+              organization_name: u.organization_name,
+              factory_id: u.factory_id,
+            };
+            localStorage.setItem('silposetu_user', JSON.stringify(updated));
+            return updated;
+          });
+        }
+      })
+      .catch(() => {
+        // Keep existing local user on network failure
+      });
 
     apiClient
       .get('bootstrap')
       .then((res) => {
+        if (cancelled) return;
         if (res && res.data) {
           const d = res.data;
           if (d.factory) setFactoryProfile(d.factory);
@@ -976,7 +1023,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     fetchChallans();
     fetchStoreData();
     fetchDashboardData();
-  }, []);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUser?.id, currentUser?.token]);
 
   // Mutation Handlers
   const addProductionEntry = async (entry: Omit<ProductionLogItem, 'id'>) => {
@@ -2135,6 +2186,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         dashboardData,
         isDashboardSyncing,
         fetchDashboardData,
+        fetchMachines,
         quickProductionEntry,
         broadcastFreeMachines,
         submitQuotation,

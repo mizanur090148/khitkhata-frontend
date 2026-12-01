@@ -12,6 +12,7 @@ import {
   X,
   Phone,
   Layers,
+  Cpu,
 } from 'lucide-react';
 import { bnNum, fmtKg, fmtTk, pct } from '@/utils/formatters';
 import { VendorOrdersPage } from '../vendor/VendorOrdersPage';
@@ -70,6 +71,8 @@ export const FactoryDashboardPage: React.FC = () => {
   const [rfqProposedRate, setRfqProposedRate] = useState('15.5');
   const [rfqCommitment, setRfqCommitment] = useState('২টি মেশিন বরাদ্দ');
   const [rfqNote, setRfqNote] = useState('আমাদের মায়ার অ্যান্ড সি সিঙ্গেল জার্সি মেশিনে সর্বোচ্চ কোয়ালিটি গ্যারান্টি দেওয়া হবে।');
+
+  const activeMachines = dashboardData ? (dashboardData.machines || []) : machines;
 
   const go = (path: string, id?: string) => {
     if (id) {
@@ -165,46 +168,81 @@ export const FactoryDashboardPage: React.FC = () => {
                 <div className="card">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
                     <h3 style={{ margin: 0 }}>
-                      {t('dash.machine_board')} ({formatNum(dashboardData?.machines?.length || machines.length || 24)} {t('dash.machines_count')})
+                      {t('dash.machine_board')} ({formatNum(activeMachines.length)} {t('dash.machines_count')})
                     </h3>
-                    <button className="btn sm" onClick={() => setIsBroadcastModalOpen(true)}>
-                      {t('dash.btn_broadcast')}
-                    </button>
+                    {activeMachines.length > 0 ? (
+                      <button className="btn sm" onClick={() => setIsBroadcastModalOpen(true)}>
+                        {t('dash.btn_broadcast')}
+                      </button>
+                    ) : (
+                      <button className="btn pri sm" onClick={() => go('machines')}>
+                        + {language === 'en' ? 'Add Machines' : 'মেশিন যোগ করুন'}
+                      </button>
+                    )}
                   </div>
-                  <div className="machines">
-                    {(dashboardData?.machines?.length ? dashboardData.machines : machines).map((mc: any) => {
-                      const id = mc.code || mc.id;
-                      const st = mc.status === 'Running' || mc.status === 'run' ? 'run'
-                        : mc.status === 'Free' || mc.status === 'wait' ? 'wait'
-                        : mc.status === 'Maint' || mc.status === 'down' ? 'down'
-                        : 'idle';
-                      const orderRef = mc.running_order || mc.current_order_no || mc.orderId || mc.order_no;
-                      const label = st === 'run'
-                        ? (orderRef ? String(orderRef).slice(-3) : t('dash.st_running'))
-                        : st === 'wait' ? t('dash.st_reserved')
-                        : st === 'down' ? t('dash.st_breakdown')
-                        : t('dash.st_idle');
+                  {activeMachines.length > 0 ? (
+                    <>
+                      <div className="machines">
+                        {activeMachines.map((mc: any) => {
+                          const id = mc.code || mc.id;
+                          const st = mc.status === 'Running' || mc.status === 'run' ? 'run'
+                            : mc.status === 'Free' || mc.status === 'wait' ? 'wait'
+                            : mc.status === 'Maint' || mc.status === 'down' ? 'down'
+                            : 'idle';
+                          const orderRef = mc.running_order || mc.current_order_no || mc.orderId || mc.order_no;
+                          const label = st === 'run'
+                            ? (orderRef ? String(orderRef).slice(-3) : t('dash.st_running'))
+                            : st === 'wait' ? t('dash.st_reserved')
+                            : st === 'down' ? t('dash.st_breakdown')
+                            : t('dash.st_idle');
 
-                      return (
-                        <div
-                          key={id}
-                          className={`mc ${st}`}
-                          title={`${id}: ${mc.status} - ${label}`}
-                          style={{ cursor: 'pointer', transition: 'transform 0.1s' }}
-                          onClick={() => setSelectedMachineForAction(mc)}
-                        >
-                          <b>{id}</b>
-                          {label}
-                        </div>
-                      );
-                    })}
-                  </div>
-                  <div className="legend">
-                    <span style={{ '--c': 'var(--accent)' } as any}>{t('dash.legend_running')}</span>
-                    <span style={{ '--c': 'var(--yarn)' } as any}>{t('dash.legend_reserved')}</span>
-                    <span style={{ '--c': 'var(--bad)' } as any}>{t('dash.legend_breakdown')}</span>
-                    <span style={{ '--c': 'var(--idle)' } as any}>{t('dash.legend_idle')}</span>
-                  </div>
+                          return (
+                            <div
+                              key={id}
+                              className={`mc ${st}`}
+                              title={`${id}: ${mc.status} - ${label}`}
+                              style={{ cursor: 'pointer', transition: 'transform 0.1s' }}
+                              onClick={() => setSelectedMachineForAction(mc)}
+                            >
+                              <b>{id}</b>
+                              {label}
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <div className="legend">
+                        <span style={{ '--c': 'var(--accent)' } as any}>{t('dash.legend_running')}</span>
+                        <span style={{ '--c': 'var(--yarn)' } as any}>{t('dash.legend_reserved')}</span>
+                        <span style={{ '--c': 'var(--bad)' } as any}>{t('dash.legend_breakdown')}</span>
+                        <span style={{ '--c': 'var(--idle)' } as any}>{t('dash.legend_idle')}</span>
+                      </div>
+                    </>
+                  ) : (
+                    <div
+                      style={{
+                        padding: '28px 16px',
+                        textAlign: 'center',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        gap: 10,
+                        color: 'var(--muted)',
+                      }}
+                    >
+                      <Cpu size={30} style={{ color: 'var(--accent)', opacity: 0.8 }} />
+                      <div style={{ fontWeight: 600, color: 'var(--ink)', fontSize: '0.95rem' }}>
+                        {language === 'en' ? 'No machines configured yet' : 'এখনো কোনো মেশিন যোগ করা হয়নি'}
+                      </div>
+                      <div style={{ fontSize: '0.84rem', maxWidth: 320 }}>
+                        {language === 'en'
+                          ? 'Add your knitting machines from My Machines to track live status and production.'
+                          : 'লাইভ ফ্লোর স্ট্যাটাস ও প্রোডাকশন ট্র্যাক করতে My Machines থেকে আপনার ফ্যাক্টরির মেশিন যোগ করুন।'}
+                      </div>
+                      <button type="button" className="btn pri sm" onClick={() => go('machines')}>
+                        + {language === 'en' ? 'Go to My Machines' : 'My Machines-এ মেশিন যোগ করুন'}
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 <div className="card">
@@ -306,63 +344,76 @@ export const FactoryDashboardPage: React.FC = () => {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
                   <div>
                     <h3 style={{ margin: 0 }}>
-                      {t('dash.floor_title')} ({formatNum(Math.min(8, (dashboardData?.machines?.length || machines.length || 8)))} {t('dash.machines_count')})
+                      {t('dash.floor_title')} ({formatNum(Math.min(8, activeMachines.length))} {t('dash.machines_count')})
                     </h3>
                     <p style={{ margin: '2px 0 0', fontSize: '0.82rem', color: 'var(--muted)' }}>
                       {t('dash.floor_subtitle')}
                     </p>
                   </div>
-                  <button onClick={() => setIsBroadcastModalOpen(true)} className="btn sm">
-                    {t('dash.floor_broadcast_view')}
-                  </button>
+                  {activeMachines.length > 0 ? (
+                    <button onClick={() => setIsBroadcastModalOpen(true)} className="btn sm">
+                      {t('dash.floor_broadcast_view')}
+                    </button>
+                  ) : (
+                    <button onClick={() => go('machines')} className="btn pri sm">
+                      + {language === 'en' ? 'My Machines' : 'My Machines'}
+                    </button>
+                  )}
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: 12 }}>
-                  {(dashboardData?.machines?.slice(0, 8) || machines.slice(0, 8)).map((m: any) => {
-                    const isRun = m.status === 'Running';
-                    const isFree = m.status === 'Free';
-                    const isIdle = m.status === 'Idle';
-                    const isMaint = m.status === 'Maint';
+                {activeMachines.length > 0 ? (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: 12 }}>
+                    {activeMachines.slice(0, 8).map((m: any) => {
+                      const isRun = m.status === 'Running';
+                      const isFree = m.status === 'Free';
+                      const isMaint = m.status === 'Maint';
 
-                    return (
-                      <div
-                        key={m.id || m.code}
-                        style={{
-                          border: '1px solid var(--line)',
-                          borderRadius: 10,
-                          padding: 12,
-                          background: isRun ? 'var(--surface)' : isFree ? 'var(--yarn-soft)' : 'var(--surface2)',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: 6,
-                          cursor: 'pointer',
-                        }}
-                        onClick={() => setSelectedMachineForAction(m)}
-                      >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <span style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--ink)', fontFamily: 'var(--f-mono)' }}>{m.id || m.code}</span>
-                          <span className={`pill ${isRun ? 'p-ok' : isFree ? 'p-warn' : isMaint ? 'p-bad' : 'p-acc'}`}>
-                            {m.status}
-                          </span>
-                        </div>
-                        <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--ink)' }}>
-                          {m.type} ({m.dia} × {m.gg})
-                        </div>
-                        <div style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>{m.brand}</div>
+                      return (
+                        <div
+                          key={m.id || m.code}
+                          style={{
+                            border: '1px solid var(--line)',
+                            borderRadius: 10,
+                            padding: 12,
+                            background: isRun ? 'var(--surface)' : isFree ? 'var(--yarn-soft)' : 'var(--surface2)',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 6,
+                            cursor: 'pointer',
+                          }}
+                          onClick={() => setSelectedMachineForAction(m)}
+                        >
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <span style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--ink)', fontFamily: 'var(--f-mono)' }}>{m.id || m.code}</span>
+                            <span className={`pill ${isRun ? 'p-ok' : isFree ? 'p-warn' : isMaint ? 'p-bad' : 'p-acc'}`}>
+                              {m.status}
+                            </span>
+                          </div>
+                          <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--ink)' }}>
+                            {m.type} ({m.dia} × {m.gg})
+                          </div>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>{m.brand}</div>
 
-                        <div style={{ padding: '6px 8px', background: 'var(--surface2)', borderRadius: 6, fontSize: '0.78rem', color: 'var(--ink)', display: 'flex', flexDirection: 'column', gap: 2 }}>
-                          <div><strong>{t('dash.floor_fabric')}</strong> {m.fabric}</div>
-                          <div><strong>{t('dash.floor_operator')}</strong> {m.operator}</div>
-                        </div>
+                          <div style={{ padding: '6px 8px', background: 'var(--surface2)', borderRadius: 6, fontSize: '0.78rem', color: 'var(--ink)', display: 'flex', flexDirection: 'column', gap: 2 }}>
+                            <div><strong>{t('dash.floor_fabric')}</strong> {m.fabric}</div>
+                            <div><strong>{t('dash.floor_operator')}</strong> {m.operator}</div>
+                          </div>
 
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: 'var(--muted)', marginTop: 'auto', paddingTop: 4 }}>
-                          <span>{t('dash.floor_today')} <strong className="mono" style={{ color: 'var(--ink)' }}>{formatKg(Math.round(m.today_kg ?? m.todayKg ?? 0))}</strong></span>
-                          <span>{t('dash.floor_target')} <span className="mono">{formatKg(Math.round(m.target_kg ?? m.targetKg ?? 190))}</span></span>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: 'var(--muted)', marginTop: 'auto', paddingTop: 4 }}>
+                            <span>{t('dash.floor_today')} <strong className="mono" style={{ color: 'var(--ink)' }}>{formatKg(Math.round(m.today_kg ?? m.todayKg ?? 0))}</strong></span>
+                            <span>{t('dash.floor_target')} <span className="mono">{formatKg(Math.round(m.target_kg ?? m.targetKg ?? 190))}</span></span>
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })}
-                </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div style={{ padding: '20px 16px', textAlign: 'center', color: 'var(--muted)', fontSize: '0.88rem' }}>
+                    {language === 'en'
+                      ? 'No floor machines to monitor yet. Add machines in My Machines to see live production cards here.'
+                      : 'ফ্লোরে কোনো মেশিন নেই। লাইভ মেশিন কার্ড দেখতে My Machines মেনু থেকে মেশিন যোগ করুন।'}
+                  </div>
+                )}
               </div>
 
               {/* Running Subcontract Orders Table */}
