@@ -24,3 +24,4 @@ export { FactoryWhatsAppReportPage } from './FactoryWhatsAppReportPage';
 export { FactoryPartnerPage } from './FactoryPartnerPage';
 export { FactoryProfilePage } from './FactoryProfilePage';
 export { FactoryMachinesPage } from './FactoryMachinesPage';
+export { FactoryEmployeesPage } from './FactoryEmployeesPage';

@@ -450,7 +450,7 @@ export const FactoryMachinesPage: React.FC = () => {
       {/* Page Header */}
       <div className="head">
         <div>
-          <h2>My Machines</h2>
+          <h2>{isEn ? 'My Machines' : 'আমার মেশিন'}</h2>
           <p>
             {isEn
               ? 'Manage all circular and flat knitting machines of your factory floor'

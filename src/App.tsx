@@ -32,6 +32,7 @@ import {
   FactoryPartnerPage,
   FactoryProfilePage,
   FactoryMachinesPage,
+  FactoryEmployeesPage,
   SupplierPortalPage,
 } from '@/pages';
 import { Toast } from '@/components/common/Toast';
@@ -92,6 +93,7 @@ export const AppContent: React.FC = () => {
           <Route path="pdash" element={<FactoryPartnerPage />} />
           <Route path="profile" element={<FactoryProfilePage />} />
           <Route path="machines" element={<FactoryMachinesPage />} />
+          <Route path="employees" element={<FactoryEmployeesPage />} />
           <Route path="detail" element={<FactoryOrderDetailPage />} />
           <Route path="detail/:id" element={<FactoryOrderDetailPage />} />
         </Route>
