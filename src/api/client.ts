@@ -70,6 +70,10 @@ class ApiClient {
       const response = await fetch(url.toString(), config);
       const data = await response.json().catch(() => null);
 
+      if (response.status === 401 && effectiveToken && !endpoint.includes('auth/')) {
+        window.dispatchEvent(new Event('kk:unauthorized'));
+      }
+
       if (!response.ok) {
         const errorMsg = data?.message || data?.error || `HTTP error ${response.status}`;
         throw new Error(errorMsg);

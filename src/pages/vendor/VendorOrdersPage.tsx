@@ -5,21 +5,14 @@ import { bnNum } from '@/utils/formatters';
 
 export const VendorOrdersPage: React.FC = () => {
   const navigate = useNavigate();
-  const { orders, fetchOrders, factoryProfile, t, language } = useApp();
+  const { orders, fetchOrders, factoryProfile, t, language, isVendorOrder, isVendorUser, vendorName, vendorContact, vendorViewParty, currentUser } = useApp();
   const [filter, setFilter] = useState<'all' | 'run' | 'done'>('all');
 
   useEffect(() => {
     fetchOrders?.();
   }, []);
 
-  // Vendor orders (ABC Knit Composite or matched)
-  const vendorOrders = orders.filter(
-    (o) =>
-      o.party_code === 'abc' ||
-      o.party === 'abc' ||
-      o.v === 'abc' ||
-      (o.party && o.party.includes('ABC'))
-  );
+  const vendorOrders = orders.filter(isVendorOrder);
 
   const filteredOrders = vendorOrders.filter((o) => {
     if (filter === 'run') return o.status === 'run' || o.status === 'Running';
@@ -33,10 +26,20 @@ export const VendorOrdersPage: React.FC = () => {
 
   return (
     <div style={{ maxWidth: '100%', width: '100%' }}>
-      {/* Vendor Portal Top Banner matching KnitKhata.html */}
       <div className="vbanner" style={{ marginBottom: 16 }}>
-        {language === 'en' ? 'You are logged in as ' : 'আপনি '}<b>{language === 'en' ? 'Md. Kamrul Hasan' : 'মো. কামরুল হাসান'}</b>{language === 'en' ? ' — ' : ' হিসেবে লগইন করেছেন — '}<b>ABC Knit Composite</b>। {language === 'en' ? 'Showing only orders running at ' : 'এখানে শুধু '}<b>{factoryProfile?.name || (language === 'en' ? 'Rahman Knitting Industries' : 'রহমান নিটিং ইন্ডাস্ট্রিজ')}</b>{language === 'en' ? '.' : '-এ চলা আপনাদের অর্ডারগুলো দেখা যাচ্ছে।'}
+        <b>{vendorContact}</b> · <b>{vendorName}</b>
+        {factoryProfile?.name ? <> · {language === 'en' ? 'Factory' : 'ফ্যাক্টরি'}: <b>{factoryProfile.name}</b></> : null}
       </div>
+      {isVendorUser && !vendorViewParty && (
+        <div className="card" style={{ marginBottom: 16, borderColor: 'var(--yarn)' }}>
+          <b>{language === 'en' ? 'No factory has linked your account yet.' : 'এখনো কোনো ফ্যাক্টরি আপনার অ্যাকাউন্ট যুক্ত করেনি।'}</b>
+          <p className="small muted" style={{ margin: '6px 0 0' }}>
+            {language === 'en'
+              ? `Ask the factory to save your mobile number ${currentUser?.phone || ''} on your company in their Party List.`
+              : `ফ্যাক্টরিকে তাদের "পার্টি তালিকা"-য় আপনার কোম্পানির মোবাইল নম্বরে ${currentUser?.phone || ''} বসাতে বলুন।`}
+          </p>
+        </div>
+      )}
 
       {/* Header */}
       <div className="head">

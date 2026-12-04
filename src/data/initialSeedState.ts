@@ -29,19 +29,19 @@ import {
 } from '@/types/domain.types';
 
 export const INITIAL_FACTORY_PROFILE: FactoryProfileInfo = {
-  id: 'FAC-1',
-  code: 'f1',
-  name: 'রহমান নিটিং ইন্ডাস্ট্রিজ',
-  owner: 'আরিফ হোসেন',
-  phone: '01711000000',
-  email: 'rahmanknit@gmail.com',
-  address: 'প্লট ১৪, কোনাবাড়ি, গাজীপুর',
-  loc: 'কোনাবাড়ি, গাজীপুর',
-  bin: '001928374-0102',
-  plan: 'Growth (২৪ সার্কুলার + ৬ ফ্ল্যাট)',
-  machinesCount: 30,
-  verified: true,
-  rating: 4.9,
+  id: '',
+  code: '',
+  name: '',
+  owner: '',
+  phone: '',
+  email: '',
+  address: '',
+  loc: '',
+  bin: '',
+  plan: '',
+  machinesCount: 0,
+  verified: false,
+  rating: 0,
 };
 
 export const INITIAL_VENDOR_FACTORIES: VendorFactoryDirectoryItem[] = [

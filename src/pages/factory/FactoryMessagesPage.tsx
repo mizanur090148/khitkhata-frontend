@@ -25,7 +25,7 @@ interface ThreadItem {
 
 export const FactoryMessagesPage: React.FC = () => {
   const navigate = useNavigate();
-  const { role, openCallModal, users, threads: appThreads, parties, orders, fetchOrders, t, language } = useApp();
+  const { role, openCallModal, users, threads: appThreads, parties, orders, fetchOrders, t, language, isVendorPartyCode, vendorContact, vendorName, factoryProfile } = useApp();
 
   const isVendor = role === 'vendor' || (role as string) === 'ven';
   const meSide = isVendor ? 'ven' : 'fac';
@@ -39,8 +39,8 @@ export const FactoryMessagesPage: React.FC = () => {
       return appThreads.map((t: any) => ({
         id: t.id,
         v: t.v,
-        vName: parties.find((p) => p.code === t.v)?.name || (t.v === 'abc' ? 'ABC Knit Composite' : t.v === 'xyz' ? 'XYZ Fashion Ltd' : t.v),
-        o: t.o || t.orderId || 'ORD-26-0891',
+        vName: parties.find((p) => p.code === t.v)?.name || t.v,
+        o: t.o || t.orderId || '',
         title: t.title,
         unread: t.unread || 0,
         msgs: (t.msgs || []).map((m: any) => ({
@@ -52,8 +52,8 @@ export const FactoryMessagesPage: React.FC = () => {
       }));
     }
     return (orders || []).map((o) => {
-      const pCode = o.party_code || o.v || (o.party?.includes('ABC') ? 'abc' : 'xyz');
-      const pName = parties.find((p) => p.code === pCode)?.name || o.party || (pCode === 'abc' ? 'ABC Knit Composite' : 'পার্টি');
+      const pCode = o.party_code || o.v || '';
+      const pName = parties.find((p) => p.code === pCode)?.name || o.party || 'পার্টি';
       const fabDesc = `${o.fabric || 'Single Jersey'}${o.gsm ? ` · ${o.gsm} GSM` : ''}`;
       return {
         id: `th-${o.id}`,
@@ -79,8 +79,8 @@ export const FactoryMessagesPage: React.FC = () => {
         appThreads.map((t: any) => ({
           id: t.id,
           v: t.v,
-          vName: parties.find((p) => p.code === t.v)?.name || (t.v === 'abc' ? 'ABC Knit Composite' : t.v === 'xyz' ? 'XYZ Fashion Ltd' : t.v),
-          o: t.o || t.orderId || 'ORD-26-0891',
+          vName: parties.find((p) => p.code === t.v)?.name || t.v,
+          o: t.o || t.orderId || '',
           title: t.title,
           unread: t.unread || 0,
           msgs: (t.msgs || []).map((m: any) => ({
@@ -94,8 +94,8 @@ export const FactoryMessagesPage: React.FC = () => {
     } else if (orders && orders.length > 0) {
       setThreads(
         orders.map((o) => {
-          const pCode = o.party_code || o.v || (o.party?.includes('ABC') ? 'abc' : 'xyz');
-          const pName = parties.find((p) => p.code === pCode)?.name || o.party || (pCode === 'abc' ? 'ABC Knit Composite' : 'পার্টি');
+          const pCode = o.party_code || o.v || '';
+          const pName = parties.find((p) => p.code === pCode)?.name || o.party || 'পার্টি';
           const fabDesc = `${o.fabric || 'Single Jersey'}${o.gsm ? ` · ${o.gsm} GSM` : ''}`;
           return {
             id: `th-${o.id}`,
@@ -118,12 +118,7 @@ export const FactoryMessagesPage: React.FC = () => {
   }, [appThreads, orders, parties]);
 
   const visibleThreads = isVendor
-    ? threads.filter(
-        (t) =>
-          t.v === 'abc' ||
-          t.vName.includes('ABC') ||
-          (orders.find((o) => o.id === t.o)?.party_code === 'abc')
-      )
+    ? threads.filter((t) => isVendorPartyCode(t.v))
     : threads;
 
   const [activeThreadId, setActiveThreadId] = useState<string>('');
@@ -162,7 +157,7 @@ export const FactoryMessagesPage: React.FC = () => {
     const newMsg: ChatMessage = {
       s: meSide,
       n: isVendor
-        ? (language === 'en' ? 'Md. Kamrul Hasan (Vendor)' : 'মো. কামরুল হাসান (ভেন্ডর)')
+        ? `${vendorContact} (${vendorName})`
         : `${activeStaff.name} (${activeStaff.designation || (language === 'en' ? 'Manager' : 'ম্যানেজার')})`,
       txt: text,
       t: language === 'en' ? 'Now' : 'এখন',
@@ -187,7 +182,7 @@ export const FactoryMessagesPage: React.FC = () => {
     const newMsg: ChatMessage = {
       s: meSide,
       n: isVendor
-        ? 'মো. কামরুল হাসান'
+        ? vendorContact
         : `${activeStaff.name} (${activeStaff.designation || (language === 'en' ? 'Manager' : 'ম্যানেজার')})`,
       voice: true,
       voiceSec: 14,
@@ -328,7 +323,7 @@ export const FactoryMessagesPage: React.FC = () => {
                         textOverflow: 'ellipsis',
                       }}
                     >
-                      {isVendor ? (language === 'en' ? 'Rahman Knitting' : 'রহমান নিটিং') : t.vName}
+                      {isVendor ? factoryProfile?.name || '—' : t.vName}
                     </b>
                     <span
                       className="mono small"
@@ -376,7 +371,7 @@ export const FactoryMessagesPage: React.FC = () => {
           >
             <div style={{ paddingBottom: 8, borderBottom: '1px solid var(--line)', marginBottom: 8 }}>
               <b style={{ display: 'block', fontSize: '.84rem' }}>{language === 'en' ? 'Who is Typing' : 'কে লিখছেন'}</b>
-              <small style={{ color: 'var(--muted)' }}>{language === 'en' ? 'Factory Team' : 'রহমান নিটিং-এর টিম'}</small>
+              <small style={{ color: 'var(--muted)' }}>{language === 'en' ? 'Factory Team' : `${factoryProfile?.name || ''} টিম`}</small>
             </div>
             {facStaff.map((u, idx) => {
               const isOn = idx === currentUserIdx;
@@ -443,7 +438,7 @@ export const FactoryMessagesPage: React.FC = () => {
           >
             <div>
               <b style={{ fontSize: '1.05rem' }}>
-                {isVendor ? (language === 'en' ? 'Rahman Knitting Industries' : 'রহমান নিটিং ইন্ডাস্ট্রিজ') : activeThread.vName}
+                {isVendor ? factoryProfile?.name || '—' : activeThread.vName}
               </b>
               <div className="small muted">
                 <span className="mono">{activeThread.o}</span> ·{' '}
@@ -468,9 +463,9 @@ export const FactoryMessagesPage: React.FC = () => {
                   openCallModal({
                     title: language === 'en' ? 'Audio Call' : 'অডিও কল',
                     subtitle: `${activeThread.vName} · ${activeThread.o}`,
-                    phone: '01711-234567',
-                    whatsapp: '01711-234567',
-                    name: isVendor ? 'আরিফ হোসেন (মালিক)' : 'মো. কামরুল হাসান (ভেন্ডর)',
+                    phone: isVendor ? factoryProfile?.phone || '' : parties.find((p) => p.code === activeThread.v)?.phone || '',
+                    whatsapp: isVendor ? factoryProfile?.phone || '' : parties.find((p) => p.code === activeThread.v)?.phone || '',
+                    name: isVendor ? factoryProfile?.name || '—' : activeThread.vName,
                   })
                 }
               >
@@ -483,9 +478,9 @@ export const FactoryMessagesPage: React.FC = () => {
                   openCallModal({
                     title: language === 'en' ? 'Video Call · Live Floor Inspection' : 'ভিডিও কল · লাইভ ফ্লোর বা স্যাম্পল যাচাই',
                     subtitle: `${activeThread.vName} · ${activeThread.o}`,
-                    phone: '01711-234567',
-                    whatsapp: '01711-234567',
-                    name: isVendor ? 'আরিফ হোসেন (মালিক)' : 'মো. কামরুল হাসান (ভেন্ডর)',
+                    phone: isVendor ? factoryProfile?.phone || '' : parties.find((p) => p.code === activeThread.v)?.phone || '',
+                    whatsapp: isVendor ? factoryProfile?.phone || '' : parties.find((p) => p.code === activeThread.v)?.phone || '',
+                    name: isVendor ? factoryProfile?.name || '—' : activeThread.vName,
                   })
                 }
               >
@@ -624,7 +619,7 @@ export const FactoryMessagesPage: React.FC = () => {
               }}
             >
               {language === 'en' ? 'Replying as:' : 'আপনি লিখছেন:'} <b>{activeStaff.name}</b> · {activeStaff.designation || (language === 'en' ? 'Owner' : 'মালিক')}
-              <span className="muted"> — {language === 'en' ? `Vendor will see "Rahman Knitting / ${activeStaff.name}"` : `ভেন্ডর দেখবে "রহমান নিটিং / ${activeStaff.name}"`}</span>
+              <span className="muted"> — {language === 'en' ? `Vendor will see "${factoryProfile?.name || ''} / ${activeStaff.name}"` : `ভেন্ডর দেখবে "${factoryProfile?.name || ''} / ${activeStaff.name}"`}</span>
             </div>
           )}
 

@@ -82,6 +82,7 @@ export const FactoryReadyFabricPage: React.FC = () => {
     fetchQcInspections,
     t,
     language,
+    isVendorOrder,
   } = useApp();
 
   const isVendorRole = (role as string) === 'vendor' || (role as string) === 'ven';
@@ -118,15 +119,7 @@ export const FactoryReadyFabricPage: React.FC = () => {
       .filter((o: any) => {
         const isNotDone = o.status !== 'done' && o.status !== 'Completed';
         if (!isNotDone) return false;
-        if (isVendorRole) {
-          return (
-            o.party_code === 'abc' ||
-            o.v === 'abc' ||
-            o.party === 'abc' ||
-            (o.party && o.party.includes('ABC'))
-          );
-        }
-        return true;
+        return !isVendorRole || isVendorOrder(o);
       })
       .flatMap((o: any) => {
         const lines: any[] = o.lines && o.lines.length > 0
@@ -144,7 +137,7 @@ export const FactoryReadyFabricPage: React.FC = () => {
               },
             ];
 
-        const partyCode = o.party_code || o.v || 'abc';
+        const partyCode = o.party_code || o.v || '';
         const partyName = o.party || o.party_name || partyCode;
         const orderNo = o.id || o.order_no;
 
@@ -257,7 +250,7 @@ export const FactoryReadyFabricPage: React.FC = () => {
           };
         });
       });
-  }, [orders, rolls, qcInspections, isVendorRole, language]);
+  }, [orders, rolls, qcInspections, isVendorRole, isVendorOrder, language]);
 
   // Filtered rows by fabric type
   const filteredRows = useMemo(() => {

@@ -19,6 +19,7 @@ export const FactoryBillPage: React.FC = () => {
     tkSymbol,
   } = useApp();
 
+  const { isVendorPartyCode, vendorViewParty } = useApp();
   const isVendor = role === 'vendor' || (role as string) === 'ven';
   const [curBill, setCurBill] = useState<string | null>(null);
 
@@ -29,7 +30,7 @@ export const FactoryBillPage: React.FC = () => {
   }, []);
 
   // New bill state
-  const [newBillParty, setNewBillParty] = useState<string>('abc');
+  const [newBillParty, setNewBillParty] = useState<string>('');
   const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([]);
   const [payAmount, setPayAmount] = useState<number>(0);
   const [payMode, setPayMode] = useState<string>('ব্যাংক ট্রান্সফার — ব্যাংক A');
@@ -42,9 +43,9 @@ export const FactoryBillPage: React.FC = () => {
 
   const getParty = (key: string) => {
     return parties.find((p) => p.code === key || p.id === key) || {
-      name: key === 'abc' ? 'ABC Knit Composite' : key === 'xyz' ? 'XYZ Fashion Ltd' : key,
-      addr: 'প্লট ১২, রোড ৪, কোনাবাড়ী, গাজীপুর',
-      contact: 'মো. কামরুল হাসান (সিনিয়র মার্চেন্ডাইজার)',
+      name: key || '—',
+      addr: '—',
+      contact: '—',
     };
   };
 
@@ -61,7 +62,7 @@ export const FactoryBillPage: React.FC = () => {
   const getUnbilledOrders = (partyKey?: string) => {
     return orders.filter((o) => {
       if (billedOrderIds.has(o.id)) return false;
-      const belongs = !partyKey || o.party_code === partyKey || o.party === partyKey || (partyKey === 'abc' && o.v === 'abc');
+      const belongs = !partyKey || o.party_code === partyKey || o.party === partyKey || o.v === partyKey;
       const isReady = o.status === 'done' || o.status === 'Completed' || (Number(o.delivered || 0) > 0) || Number(o.done || 0) > 0;
       return belongs && isReady;
     });
@@ -69,6 +70,14 @@ export const FactoryBillPage: React.FC = () => {
 
   const unbilledAll = getUnbilledOrders();
   const unbilledCandidates = getUnbilledOrders(newBillParty);
+
+  // Default the new-bill party to the first vendor
+  React.useEffect(() => {
+    if (!newBillParty) {
+      const first = parties.find((p: any) => p.type === 'ven');
+      if (first?.code) setNewBillParty(first.code);
+    }
+  }, [parties, newBillParty]);
 
   // Initial candidate selection
   React.useEffect(() => {
@@ -94,7 +103,7 @@ export const FactoryBillPage: React.FC = () => {
 
   // Total due and monthly stats
   const filteredBills = isVendor
-    ? factoryBills.filter((b) => b.v === 'abc')
+    ? factoryBills.filter((b) => isVendorPartyCode(b.v))
     : factoryBills;
 
   const totalDue = filteredBills.reduce(
@@ -162,9 +171,9 @@ export const FactoryBillPage: React.FC = () => {
         <div className="paper pad" id="billDoc">
           <div className="bhdr">
             <div className="blogo">
-              <b>{factoryProfile?.name || (language === 'en' ? 'Rahman Knitting Industries' : 'রহমান নিটিং ইন্ডাস্ট্রিজ')}</b>
+              <b>{factoryProfile?.name || '—'}</b>
               <div className="small muted">
-                কড্ডা, কাশিমপুর রোড, গাজীপুর · ফোন: 01711-000000 · BIN: 001234567-0101
+                {[factoryProfile?.address || factoryProfile?.loc, factoryProfile?.phone && `ফোন: ${factoryProfile.phone}`, factoryProfile?.bin && `BIN: ${factoryProfile.bin}`].filter(Boolean).join(' · ')}
                 <br />
                 সার্কুলার নিটিং
               </div>
@@ -389,7 +398,7 @@ export const FactoryBillPage: React.FC = () => {
     <div style={{ maxWidth: '100%', width: '100%' }}>
       {isVendor && (
         <div className="vbanner" style={{ marginBottom: 16 }}>
-          <b>{factoryProfile?.name || 'রহমান নিটিং ইন্ডাস্ট্রিজ'}</b> আপনাকে যত বিল দিয়েছে, কত পরিশোধ করেছেন আর কত বাকি। বিলে ক্লিক করলে পুরো বিল আর ভাউচার খুলবে, PDF নামাতে পারবেন।
+          <b>{factoryProfile?.name || '—'}</b> আপনাকে যত বিল দিয়েছে, কত পরিশোধ করেছেন আর কত বাকি। বিলে ক্লিক করলে পুরো বিল আর ভাউচার খুলবে, PDF নামাতে পারবেন।
         </div>
       )}
 
@@ -439,16 +448,8 @@ export const FactoryBillPage: React.FC = () => {
                 value={newBillParty}
                 onChange={(val) => setNewBillParty(val)}
                 options={[
-                  {
-                    value: 'abc',
-                    label: `ABC Knit Composite ${getUnbilledOrders('abc').length > 0 ? `(${getUnbilledOrders('abc').length} ${language === 'en' ? 'due' : 'টি বাকি'})` : ''}`.trim(),
-                  },
-                  {
-                    value: 'xyz',
-                    label: `XYZ Fashion Ltd ${getUnbilledOrders('xyz').length > 0 ? `(${getUnbilledOrders('xyz').length} ${language === 'en' ? 'due' : 'টি বাকি'})` : ''}`.trim(),
-                  },
                   ...parties
-                    .filter((p) => p.code !== 'abc' && p.code !== 'xyz')
+                    .filter((p: any) => p.type === 'ven')
                     .map((p) => {
                       const code = p.code || String(p.id || p.name);
                       return {

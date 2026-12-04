@@ -294,7 +294,7 @@ const toBn = (n: number | string) => String(n).replace(/\d/g, (d) => BN_DIGITS[N
 const toTkBn = (n: number) => '৳' + Math.round(n).toLocaleString('en-IN').replace(/\d/g, (d) => BN_DIGITS[Number(d)]);
 
 export const MarketingPortal: React.FC = () => {
-  const { setScreen, setRole, jobs, applyForJob, addToast } = useApp();
+  const { setScreen, setRole, jobs, applyForJob, addToast, currentUser } = useApp();
 
   // Route: top | jobs | services
   const [activeTab, setActiveTab] = useState<'top' | 'jobs' | 'services'>('top');
@@ -446,9 +446,19 @@ export const MarketingPortal: React.FC = () => {
           </nav>
 
           <div className="hbtn">
-            <button className="btn" type="button" onClick={() => goTo('auth')}>
-              লগইন
-            </button>
+            {currentUser ? (
+              <button
+                className="btn"
+                type="button"
+                onClick={() => (currentUser.role === 'ven' ? goTo('vendor', 'vendor') : goTo('factory', 'owner'))}
+              >
+                ড্যাশবোর্ড
+              </button>
+            ) : (
+              <button className="btn" type="button" onClick={() => goTo('auth')}>
+                লগইন
+              </button>
+            )}
             <a
               className="btn pri"
               href="#guide"

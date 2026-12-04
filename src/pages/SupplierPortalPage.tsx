@@ -117,6 +117,9 @@ export const SupplierPortal: React.FC = () => {
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         <header style={{ background: '#ffffff', borderBottom: '1px solid #e2e8f0', padding: '12px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <h2 style={{ fontSize: 18, fontWeight: 800 }}>সাপ্লায়ার হাব ও B2B দরপত্র</h2>
+          <button onClick={() => setScreen('site')} className="btn btn-sm" style={{ marginLeft: 'auto', marginRight: 8 }}>
+            ⌂ হোম
+          </button>
           <button onClick={() => setScreen('factory')} className="btn btn-primary btn-sm">
             ফ্যাক্টরি ড্যাশবোর্ড দেখুন
           </button>

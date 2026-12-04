@@ -115,6 +115,7 @@ export const FactoryJobCardPage: React.FC = () => {
     addToast,
     t,
     language,
+    isVendorOrder,
   } = useApp();
 
   const isVendor = role === 'vendor' || (role as string) === 'ven';
@@ -128,21 +129,15 @@ export const FactoryJobCardPage: React.FC = () => {
   // Filter orders with machines assigned (isolated to vendor when in vendor view)
   const validOrders = useMemo(() => {
     const list = orders.filter((o) => {
-      if (isVendor) {
-        const isBelongsToVendor =
-          o.party_code === 'abc' ||
-          o.party === 'abc' ||
-          o.v === 'abc' ||
-          (o.party && o.party.includes('ABC'));
-        if (!isBelongsToVendor) return false;
-      }
+      if (isVendor && !isVendorOrder(o)) return false;
       const isNotDone = (o.status as string) !== 'done' && o.status !== 'Completed';
       const lines = normalizeOrderLines(o);
       const hasMachines = lines.some((l) => (l.machines || []).length > 0);
       return isNotDone && hasMachines;
     });
-    return list.length > 0 ? list : orders;
-  }, [orders, isVendor]);
+    if (list.length > 0) return list;
+    return isVendor ? orders.filter(isVendorOrder) : orders;
+  }, [orders, isVendor, isVendorOrder]);
 
   // Selected Order State
   const [selectedOrderId, setSelectedOrderId] = useState<string>(() => {
@@ -796,7 +791,7 @@ export const FactoryJobCardPage: React.FC = () => {
         {/* Job Card Header (.jc-h) */}
         <div className="jc-h">
           <div>
-            <b>{factoryProfile?.name || 'রহমান নিটিং ইন্ডাস্ট্রিজ'}</b>
+            <b>{factoryProfile?.name || '—'}</b>
             <span>{factoryProfile?.address || 'কোনাবাড়ি, গাজীপুর'}</span>
             <em>জব কার্ড</em>
           </div>

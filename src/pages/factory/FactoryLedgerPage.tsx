@@ -5,10 +5,10 @@ import { bnNum } from '@/utils/formatters';
 
 export const FactoryLedgerPage: React.FC = () => {
   const navigate = useNavigate();
-  const { role, orders, parties, factoryBills, factoryProfile, fetchBills, fetchOrders, t, language, tkSymbol } = useApp();
+  const { role, orders, parties, factoryBills, factoryProfile, fetchBills, fetchOrders, t, language, tkSymbol, vendorViewParty } = useApp();
 
   const isVendor = role === 'vendor' || (role as string) === 'ven';
-  const [curParty, setCurParty] = useState<string>('abc');
+  const [curParty, setCurParty] = useState<string>('');
   const [tab, setTab] = useState<'ord' | 'tx'>('ord');
 
   useEffect(() => {
@@ -16,30 +16,20 @@ export const FactoryLedgerPage: React.FC = () => {
     fetchOrders?.();
   }, []);
 
-  const activePartyKey = isVendor ? 'abc' : curParty;
+  const activePartyKey: string = isVendor
+    ? vendorViewParty?.code || ''
+    : curParty || parties.find((p: any) => p.type === 'ven')?.code || '';
 
   // Party details
-  const partyObj = parties.find((p) => p.code === activePartyKey) || {
-    name: activePartyKey === 'abc' ? 'ABC Knit Composite' : activePartyKey === 'xyz' ? 'XYZ Fashion Ltd' : activePartyKey,
-    open: 0,
-  };
+  const partyObj = parties.find((p) => p.code === activePartyKey) || { name: '—', open: 0 };
 
   const openBalance = Number(partyObj.open || 0);
 
   // Orders for current party
-  const partyOrders = orders.filter((o) => {
-    return (
-      o.party_code === activePartyKey ||
-      o.party === activePartyKey ||
-      (activePartyKey === 'abc' && o.v === 'abc') ||
-      (activePartyKey === 'xyz' && (o.party?.includes('XYZ') || o.party_code === 'xyz'))
-    );
-  });
+  const partyOrders = orders.filter((o) => (o.party_code || o.v) === activePartyKey);
 
   // Bills for current party
-  const partyBills = factoryBills.filter(
-    (b) => b.v === activePartyKey || (activePartyKey === 'abc' && b.v === 'abc')
-  );
+  const partyBills = factoryBills.filter((b) => b.v === activePartyKey);
 
   const billAmt = (b: any) =>
     (b.lines || []).reduce((a: number, l: any) => a + l.kg * l.rate, 0);
@@ -139,7 +129,7 @@ export const FactoryLedgerPage: React.FC = () => {
     <div style={{ maxWidth: '100%', width: '100%' }}>
       {isVendor && (
         <div className="vbanner" style={{ marginBottom: 16 }}>
-          <b>{factoryProfile?.name || (language === 'en' ? 'Rahman Knitting Industries' : 'রহমান নিটিং ইন্ডাস্ট্রিজ')}</b>
+          <b>{factoryProfile?.name || '—'}</b>
           {language === 'en'
             ? ' — your entire account ledger: orders, yarn sent, completion dates, billing, payments, and balances. You see exactly what the factory sees.'
             : '-এর খাতায় আপনার হিসাব — কোন অর্ডার, কত সুতা পাঠিয়েছেন, কবে শেষ, কত বিল, কত দিয়েছেন আর কত বাকি। ফ্যাক্টরি যা দেখে, আপনিও ঠিক তাই দেখছেন।'}
@@ -152,7 +142,7 @@ export const FactoryLedgerPage: React.FC = () => {
           <h2>{isVendor ? t('আমার হিসাব (লেজার)') : t('পার্টি লেজার')}</h2>
           <p>
             {isVendor
-              ? `${t('-এর সাথে আপনার পুরো লেনদেনের খাতা')} ${factoryProfile?.name || (language === 'en' ? 'Rahman Knitting Industries' : 'রহমান নিটিং ইন্ডাস্ট্রিজ')}`
+              ? `${t('-এর সাথে আপনার পুরো লেনদেনের খাতা')} ${factoryProfile?.name || '—'}`
               : t('প্রতিটা ভেন্ডরের আলাদা খাতা — কোন অর্ডার, কত সুতা, কবে শেষ, কত বিল, কত পেলাম')}
           </p>
         </div>
@@ -180,22 +170,8 @@ export const FactoryLedgerPage: React.FC = () => {
           className="row"
           style={{ gap: 8, flexWrap: 'wrap', marginBottom: 16 }}
         >
-          <button
-            type="button"
-            className={`btn sm ${activePartyKey === 'abc' ? 'pri' : ''}`}
-            onClick={() => setCurParty('abc')}
-          >
-            ABC Knit Composite
-          </button>
-          <button
-            type="button"
-            className={`btn sm ${activePartyKey === 'xyz' ? 'pri' : ''}`}
-            onClick={() => setCurParty('xyz')}
-          >
-            XYZ Fashion Ltd
-          </button>
           {parties
-            .filter((p) => p.code !== 'abc' && p.code !== 'xyz')
+            .filter((p: any) => p.type === 'ven')
             .map((p) => (
               <button
                 key={p.code}

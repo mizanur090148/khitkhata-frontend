@@ -91,6 +91,8 @@ export const FactoryQcPage: React.FC = () => {
     machines,
     role,
     currentUser,
+    isVendorOrder,
+    vendorContact,
     storeQcInspection,
     signQcInspection,
     updateQcAction,
@@ -154,15 +156,7 @@ export const FactoryQcPage: React.FC = () => {
     const map = new Map<string, { q: QcItem; o: any }>();
 
     // 1. First add from orders.qc
-    const relevantOrders = isVendorRole
-      ? orders.filter(
-          (o: any) =>
-            o.party_code === 'abc' ||
-            o.v === 'abc' ||
-            o.party === 'abc' ||
-            (o.party && o.party.includes('ABC'))
-        )
-      : orders;
+    const relevantOrders = isVendorRole ? orders.filter(isVendorOrder) : orders;
 
     relevantOrders.forEach((o: any) => {
       const qcs: any[] = o.qc || [];
@@ -195,21 +189,13 @@ export const FactoryQcPage: React.FC = () => {
       const orderNo = rawQ.o || rawQ.order_no;
       const matchedOrder = orders.find((ord: any) => ord.id === orderNo || ord.order_no === orderNo);
 
-      // If vendor role, filter out if it does not belong to vendor
-      if (isVendorRole) {
-        const partyName = matchedOrder?.party || (matchedOrder as any)?.party_name || (matchedOrder as any)?.party_code || '';
-        const isVenMatch =
-          partyName.includes('ABC') ||
-          (matchedOrder as any)?.party_code === 'abc' ||
-          (matchedOrder as any)?.v === 'abc' ||
-          (rawQ.ven?.by && rawQ.ven.by.includes('ABC'));
-        if (!isVenMatch) return;
-      }
+      // In vendor view, keep only inspections on this vendor's orders
+      if (isVendorRole && !(matchedOrder && isVendorOrder(matchedOrder))) return;
 
       const o = matchedOrder || {
         id: orderNo,
         order_no: orderNo,
-        party: 'ABC Fabrics',
+        party: '—',
         lines: [{ place: rawQ.placement_name || 'Body', fab: 'Single Jersey' }],
       };
 
@@ -234,7 +220,7 @@ export const FactoryQcPage: React.FC = () => {
 
     // Sort newest inspections first (e.g. descending by QC number)
     return Array.from(map.values()).sort((a, b) => b.q.id.localeCompare(a.q.id));
-  }, [orders, qcInspections, isVendorRole]);
+  }, [orders, qcInspections, isVendorRole, isVendorOrder]);
 
   // KPIs
   const myPend = useMemo(() => allQcItems.filter(({ q }) => !q[mySide]?.v), [allQcItems, mySide]);
@@ -385,7 +371,7 @@ export const FactoryQcPage: React.FC = () => {
     const signerName =
       qcSignTarget.side === 'fac'
         ? currentUser?.name || 'রুবেল মিয়া (ফ্যাক্টরি QC)'
-        : `${currentUser?.name || 'মো. কামরুল হাসান'} (ভেন্ডর QC)`;
+        : `${vendorContact} (ভেন্ডর QC)`;
 
     setSubmittingSign(true);
     try {
@@ -435,7 +421,7 @@ export const FactoryQcPage: React.FC = () => {
     const signerName =
       mySide === 'fac'
         ? currentUser?.name || 'রুবেল মিয়া (ফ্যাক্টরি QC)'
-        : `${currentUser?.name || 'মো. কামরুল হাসান'} (ভেন্ডর QC)`;
+        : `${vendorContact} (ভেন্ডর QC)`;
 
     setIsSubmittingForm(true);
     try {
@@ -591,8 +577,8 @@ export const FactoryQcPage: React.FC = () => {
       {isVendorRole && (
         <div className="vbanner" style={{ marginBottom: 16 }}>
           {language === 'en'
-            ? <>Viewing as <b>{currentUser?.name || 'Vendor QC'}</b>. All QC records for your fabric appear here live.</>
-            : <>আপনি <b>{currentUser?.name || 'ভেন্ডর QC'}</b> হিসেবে দেখছেন। রহমান নিটিং-এ আপনাদের কাপড়ের সব QC রেকর্ড এখানে। ফ্যাক্টরি যা লেখে আপনিও তা-ই দেখেন।</>}
+            ? <>Viewing as <b>{vendorContact}</b>. All QC records for your fabric appear here.</>
+            : <>আপনি <b>{vendorContact}</b> হিসেবে দেখছেন। ফ্যাক্টরিতে আপনাদের কাপড়ের সব QC রেকর্ড এখানে। ফ্যাক্টরি যা লেখে আপনিও তা-ই দেখেন।</>}
         </div>
       )}
 

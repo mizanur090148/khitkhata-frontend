@@ -34,7 +34,7 @@ function fd(dateStr?: string, language?: string): string {
 
 export const FactoryPartyPage: React.FC = () => {
   const navigate = useNavigate();
-  const { parties, orders, bills, createParty, togglePartyStatus, addToast, t, language, tkSymbol } = useApp();
+  const { parties, orders, bills, createParty, updateParty, togglePartyStatus, addToast, t, language, tkSymbol } = useApp();
 
   // Search and filter state
   const [searchTerm, setSearchTerm] = useState('');
@@ -134,6 +134,19 @@ export const FactoryPartyPage: React.FC = () => {
     });
   }, [partyStats, filterType, searchTerm]);
 
+  // Inline mobile number edit: this number is what links a vendor's login to the party
+  const [editKey, setEditKey] = useState<string>('');
+  const [editPhone, setEditPhone] = useState('');
+
+  const savePhone = async () => {
+    try {
+      await updateParty(editKey, { phone: editPhone.trim() });
+      setEditKey('');
+    } catch (err: any) {
+      addToast({ type: 'error', title: 'পার্টি', message: err.message || 'মোবাইল নম্বর সেভ করা যায়নি।' });
+    }
+  };
+
   // Handle Form Submit
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -227,6 +240,12 @@ export const FactoryPartyPage: React.FC = () => {
             + New Order Entry
           </button>
         </div>
+      </div>
+
+      <div className="vbanner">
+        {language === 'en'
+          ? "A vendor sees their orders, production and QC only after you save the mobile number they registered with on their party here (✎ in the Mobile column)."
+          : 'ভেন্ডর যে মোবাইল নম্বর দিয়ে রেজিস্ট্রেশন করেছেন, সেটা এখানে তাঁর পার্টিতে সেভ করলে তবেই তিনি নিজের অর্ডার, প্রোডাকশন ও QC দেখতে পাবেন (মোবাইল কলামের ✎)।'}
       </div>
 
       {/* KPIS MATCHING KnitKhata.html */}
@@ -357,7 +376,41 @@ export const FactoryPartyPage: React.FC = () => {
                         )}
                       </td>
                       <td className="small">{p.contact || p.contact_person || '—'}</td>
-                      <td className="mono small">{p.phone || '—'}</td>
+                      <td className="mono small" onClick={(e) => e.stopPropagation()}>
+                        {editKey === String(p.code || p.id) ? (
+                          <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+                            <input
+                              type="tel"
+                              autoFocus
+                              aria-label={t('মোবাইল')}
+                              value={editPhone}
+                              onChange={(e) => setEditPhone(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') savePhone();
+                                if (e.key === 'Escape') setEditKey('');
+                              }}
+                              style={{ width: 130 }}
+                            />
+                            <button type="button" className="btn sm pri" onClick={savePhone}>✓</button>
+                            <button type="button" className="btn sm" onClick={() => setEditKey('')}>✕</button>
+                          </span>
+                        ) : (
+                          <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+                            {p.phone || '—'}
+                            <button
+                              type="button"
+                              className="btn sm"
+                              aria-label={language === 'en' ? 'Edit mobile number' : 'মোবাইল নম্বর বদলান'}
+                              onClick={() => {
+                                setEditKey(String(p.code || p.id));
+                                setEditPhone(p.phone && p.phone !== '—' ? p.phone : '');
+                              }}
+                            >
+                              ✎
+                            </button>
+                          </span>
+                        )}
+                      </td>
                       <td className="n">
                         {p.rate || p.default_rate_tk ? `${tkSymbol} ${bnNum(p.rate || p.default_rate_tk)}` : '—'}
                       </td>

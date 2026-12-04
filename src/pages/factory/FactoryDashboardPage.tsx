@@ -107,11 +107,7 @@ export const FactoryDashboardPage: React.FC = () => {
                             month: 'long',
                             day: 'numeric',
                           }))}{' '}
-                    · {t('dash.shift_running')} · {t('dash.live_sync')} (
-                    {dashboardData?.sync_time
-                      ? new Date(dashboardData.sync_time).toLocaleTimeString(language === 'en' ? 'en-US' : 'bn-BD')
-                      : t('dash.active')}
-                    )
+                    · {t('dash.shift_running')}
                   </p>
                 </div>
                 <div className="row" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>

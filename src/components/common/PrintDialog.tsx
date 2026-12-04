@@ -61,9 +61,9 @@ export const PrintDialog: React.FC<PrintDialogProps> = ({
           {/* Header */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '2px solid #0f172a', paddingBottom: 16, marginBottom: 20 }}>
             <div>
-              <h1 style={{ fontSize: 22, fontWeight: 800, color: '#0d6e4f' }}>{factoryProfile?.name || (language === 'en' ? 'Rahman Knitting Industries' : 'রহমান নিটিং ইন্ডাস্ট্রিজ')}</h1>
-              <p style={{ fontSize: 13, color: '#475569' }}>{factoryProfile?.address || factoryProfile?.area || (language === 'en' ? 'Konabari, Gazipur' : 'কোনাবাড়ি, গাজীপুর')}{factoryProfile?.phone ? ` · ${language === 'en' ? 'Phone:' : 'ফোন:'} ${factoryProfile.phone}` : ''}</p>
-              <p style={{ fontSize: 12, color: '#64748b' }}>{factoryProfile?.email ? `${language === 'en' ? 'Email:' : 'ই-মেইল:'} ${factoryProfile.email} · ` : ''}BIN: {factoryProfile?.bin || '001234567-0101'}</p>
+              <h1 style={{ fontSize: 22, fontWeight: 800, color: '#0d6e4f' }}>{factoryProfile?.name || '—'}</h1>
+              <p style={{ fontSize: 13, color: '#475569' }}>{factoryProfile?.address || factoryProfile?.area || ''}{factoryProfile?.phone ? ` · ${language === 'en' ? 'Phone:' : 'ফোন:'} ${factoryProfile.phone}` : ''}</p>
+              <p style={{ fontSize: 12, color: '#64748b' }}>{factoryProfile?.email ? `${language === 'en' ? 'Email:' : 'ই-মেইল:'} ${factoryProfile.email} · ` : ''}BIN: {factoryProfile?.bin || '—'}</p>
             </div>
             <div style={{ textAlign: 'right' }}>
               <div style={{ fontSize: 16, fontWeight: 800, textTransform: 'uppercase', color: '#0f172a' }}>

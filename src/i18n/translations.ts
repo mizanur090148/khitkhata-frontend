@@ -30,10 +30,8 @@ export const BENGALI_TO_ENGLISH: Record<string, string> = {
   'লাইভ সিঙ্ক': 'Live Sync',
   'ফ্যাক্টরি ভিউ': 'Factory View',
   'ভেন্ডর ভিউ': 'Vendor View',
-  'ভেন্ডর ভিউ (ABC)': 'Vendor View (ABC)',
   'মালিক': 'Owner',
   'মার্চেন্ডাইজার': 'Merchandiser',
-  'মার্চেন্ডাইজার (ABC)': 'Merchandiser (ABC)',
   'লগআউট': 'Logout',
 
   // Common Actions & Buttons
@@ -734,11 +732,11 @@ export const translations = {
     'app.title': 'নিটখাতা',
     'app.sync': 'লাইভ সিঙ্ক',
     'app.factory_view': 'ফ্যাক্টরি ভিউ',
-    'app.vendor_view': 'ভেন্ডর ভিউ (ABC)',
+    'app.vendor_view': 'ভেন্ডর ভিউ',
     'app.vendor_label': 'ভেন্ডর ভিউ',
     'app.factory_label': 'ফ্যাক্টরি',
     'app.owner': 'মালিক',
-    'app.merchandiser': 'মার্চেন্ডাইজার (ABC)',
+    'app.merchandiser': 'মার্চেন্ডাইজার',
     'app.logout': 'লগআউট',
     'app.profile': 'প্রোফাইল ও সেটিংস',
 
@@ -922,11 +920,11 @@ export const translations = {
     'app.title': 'KnitKhata',
     'app.sync': 'Live Sync',
     'app.factory_view': 'Factory View',
-    'app.vendor_view': 'Vendor View (ABC)',
+    'app.vendor_view': 'Vendor View',
     'app.vendor_label': 'Vendor View',
     'app.factory_label': 'Factory',
     'app.owner': 'Owner',
-    'app.merchandiser': 'Merchandiser (ABC)',
+    'app.merchandiser': 'Merchandiser',
     'app.logout': 'Logout',
     'app.profile': 'Profile & Settings',
 

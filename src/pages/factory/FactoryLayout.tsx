@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { User, LogOut, ChevronDown } from 'lucide-react';
+import { User, LogOut, ChevronDown, Home } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 
 export const KK_ICONS: Record<string, string> = {
@@ -62,7 +62,7 @@ export const NAV_FAC: ([ 'grp', string ] | [ string, string, string, string ])[]
 ];
 
 export const NAV_VEN: ([ 'grp', string ] | [ string, string, string, string ])[] = [
-  ['grp', 'ABC Knit Composite'],
+  ['grp', 'ভেন্ডর পোর্টাল'],
   ['vorders', 'আমার অর্ডার', 'ord', '/dashboard/vorders'],
   ['vreport', 'দৈনিক রিপোর্ট', 'wa', '/dashboard/vreport'],
   ['jobcard', 'জব কার্ড', 'job', '/dashboard/jobcard'],
@@ -85,7 +85,10 @@ export const NAV_VEN: ([ 'grp', string ] | [ string, string, string, string ])[]
 export const FactoryLayout: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { role, setRole, currentUser, users, factoryProfile, logout, language, setLanguage, t } = useApp();
+  const {
+    role, setRole, currentUser, users, factoryProfile, logout, language, setLanguage, t,
+    isVendorUser, vendorName, vendorContact, vendorViewParty, setPreviewPartyCode, parties,
+  } = useApp();
 
   const GRP_KEY_MAP: Record<string, string> = {
     'প্রতিদিনের কাজ': 'nav.grp.daily',
@@ -132,6 +135,15 @@ export const FactoryLayout: React.FC = () => {
 
   const isVendor = role === 'vendor' || (role as string) === 'ven';
   const currentNav = isVendor ? NAV_VEN : NAV_FAC;
+
+  // Vendors may only open vendor pages
+  const section = location.pathname.split('/').filter(Boolean)[1];
+  React.useEffect(() => {
+    const allowed = ['vorders', 'vreport', 'jobcard', 'qc', 'fmsg', 'fready', 'challan', 'yarn', 'bill', 'billdoc', 'ledger', 'profile', 'detail', 'orders'];
+    if (isVendorUser && (!section || !allowed.includes(section))) {
+      navigate('/dashboard/vorders', { replace: true });
+    }
+  }, [isVendorUser, section, navigate]);
 
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
@@ -183,38 +195,63 @@ export const FactoryLayout: React.FC = () => {
             <b>{t('app.title')}</b>
             <small>
               {isVendor
-                ? `ABC Knit Composite (${t('app.vendor_label')}) · ${t('app.factory_label')}: ${factoryProfile?.name || 'রহমান নিটিং ইন্ডাস্ট্রিজ'}`
-                : (currentUser?.organization_name || factoryProfile?.name || 'রহমান নিটিং ইন্ডাস্ট্রিজ')}
+                ? `${vendorName} (${t('app.vendor_label')}) · ${t('app.factory_label')}: ${factoryProfile?.name || '—'}`
+                : (currentUser?.organization_name || factoryProfile?.name || '—')}
             </small>
           </div>
         </div>
 
-        <span className="proto" style={{ borderColor: 'var(--ok)', color: 'var(--ok)' }}>
-          {t('app.sync')}
-        </span>
+        <button
+          type="button"
+          id="topHomeBtn"
+          className="btn sm"
+          onClick={() => {
+            navigate('/home');
+            window.scrollTo(0, 0);
+          }}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+        >
+          <Home size={15} />
+          <span>{language === 'en' ? 'Home' : 'হোম'}</span>
+        </button>
 
-        <div className="roleswitch" role="group" aria-label="কার চোখে দেখবেন">
-          <button
-            id="r-fac"
-            className={!isVendor ? 'on' : ''}
-            onClick={() => {
-              setRole('owner');
-              navigate('/dashboard');
-            }}
+        {!isVendorUser && isVendor && (
+          <select
+            aria-label={language === 'en' ? 'Preview vendor' : 'ভেন্ডর বাছাই'}
+            value={vendorViewParty?.code || ''}
+            onChange={(e) => setPreviewPartyCode(e.target.value)}
+            style={{ width: 'auto', maxWidth: 220 }}
           >
-            {t('app.factory_view')}
-          </button>
-          <button
-            id="r-ven"
-            className={isVendor ? 'on' : ''}
-            onClick={() => {
-              setRole('vendor');
-              navigate('/dashboard/vorders');
-            }}
-          >
-            {t('app.vendor_view')}
-          </button>
-        </div>
+            {parties.filter((p: any) => p.type === 'ven').map((p: any) => (
+              <option key={p.code} value={p.code}>{p.name}</option>
+            ))}
+          </select>
+        )}
+
+        {!isVendorUser && (
+          <div className="roleswitch" role="group" aria-label="কার চোখে দেখবেন">
+            <button
+              id="r-fac"
+              className={!isVendor ? 'on' : ''}
+              onClick={() => {
+                setRole('owner');
+                navigate('/dashboard');
+              }}
+            >
+              {t('app.factory_view')}
+            </button>
+            <button
+              id="r-ven"
+              className={isVendor ? 'on' : ''}
+              onClick={() => {
+                setRole('vendor');
+                navigate('/dashboard/vorders');
+              }}
+            >
+              {t('app.vendor_view')}
+            </button>
+          </div>
+        )}
 
         {/* Multi-language Switcher (Bangla & English) */}
         <div className="roleswitch" role="group" aria-label="ভাষা পরিবর্তন / Switch Language" style={{ marginLeft: 4 }}>
@@ -264,11 +301,11 @@ export const FactoryLayout: React.FC = () => {
             }}
           >
             <span className="av">
-              {isVendor ? (language === 'en' ? 'K' : 'ক') : (currentUser?.name || users[0]?.name || (language === 'en' ? 'A' : 'আ'))[0]}
+              {(isVendor ? vendorContact : currentUser?.name || users[0]?.name || '—')[0]}
             </span>
             <span>
               <b id="tuN">
-                {isVendor ? (language === 'en' ? 'Md. Kamrul Hasan' : 'মো. কামরুল হাসান') : (currentUser?.name || users[0]?.name || (language === 'en' ? 'Arif Hossain' : 'আরিফ হোসেন'))}
+                {isVendor ? vendorContact : currentUser?.name || users[0]?.name || '—'}
               </b>
               <small id="tuR">
                 {isVendor ? t('app.merchandiser') : (currentUser?.designation === 'মালিক' ? t('app.owner') : (currentUser?.designation || t('app.owner')))}
@@ -311,7 +348,7 @@ export const FactoryLayout: React.FC = () => {
                 }}
               >
                 <div style={{ fontWeight: 600, fontSize: '0.88rem', color: 'var(--ink, #1e293b)' }}>
-                  {isVendor ? (language === 'en' ? 'Md. Kamrul Hasan' : 'মো. কামরুল হাসান') : (currentUser?.name || users[0]?.name || (language === 'en' ? 'Arif Hossain' : 'আরিফ হোসেন'))}
+                  {isVendor ? vendorContact : currentUser?.name || users[0]?.name || '—'}
                 </div>
                 <div style={{ fontSize: '0.74rem', color: 'var(--muted, #64748b)', marginTop: 2 }}>
                   {isVendor
@@ -431,7 +468,7 @@ export const FactoryLayout: React.FC = () => {
               (id === 'bill' && currentSegment === 'billdoc') ||
               (id === 'freem' && currentSegment === 'subcontract');
 
-            const badge = id === 'fmsg' ? 2 : id === 'freem' ? 1 : null;
+            const badge: number | null = null;
 
             return (
               <button

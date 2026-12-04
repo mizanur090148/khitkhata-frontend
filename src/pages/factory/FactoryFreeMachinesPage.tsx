@@ -374,11 +374,7 @@ export const FactoryFreeMachinesPage: React.FC = () => {
               liveRfqs.map((req: any, idx: number) => {
                 const buyerTitle =
                   req.buyer ||
-                  (req.party === 'abc'
-                    ? 'ABC Knit Composite'
-                    : req.party === 'xyz'
-                    ? 'XYZ Fashion Ltd'
-                    : req.title || (language === 'en' ? 'Vendor Request' : 'ভেন্ডর রিকোয়েস্ট'));
+                  req.title || (language === 'en' ? 'Vendor Request' : 'ভেন্ডর রিকোয়েস্ট');
 
                 const fabricDesc = req.fabric || req.yarnSpec || req.fab || 'Single Jersey / Pique';
                 const qtyVal = Number(req.qty_kg || req.reqKg || req.q || 3000);

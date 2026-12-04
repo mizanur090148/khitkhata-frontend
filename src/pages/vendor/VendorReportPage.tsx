@@ -15,21 +15,15 @@ export const VendorReportPage: React.FC = () => {
     t,
     language,
     tkSymbol,
+    isVendorUser,
+    vendorViewParty,
+    vendorName,
+    setPreviewPartyCode,
+    qcInspections,
   } = useApp();
 
-  // Active Vendor Selection (Default to ABC Knit Composite, dynamic with database parties)
-  const [selectedPartyCode, setSelectedPartyCode] = useState<string>('abc');
-
-  const activeParty = useMemo(() => {
-    const found = parties.find(
-      (p) => String(p.code || '').toLowerCase() === selectedPartyCode.toLowerCase()
-    );
-    if (found) return found;
-    return {
-      code: 'abc',
-      name: 'ABC Knit Composite',
-    };
-  }, [parties, selectedPartyCode]);
+  const selectedPartyCode: string = vendorViewParty?.code || '';
+  const activeParty = useMemo(() => ({ code: selectedPartyCode, name: vendorName }), [selectedPartyCode, vendorName]);
 
   // Dynamic Report Date (Defaults to Today's Live Date, fully selectable)
   const [reportDate, setReportDate] = useState<string>(() => {
@@ -56,15 +50,11 @@ export const VendorReportPage: React.FC = () => {
     }
   }, [reportDate, language]);
 
-  // Real Database Subcontract Orders for the selected vendor
-  const vendorOrders = useMemo(() => {
-    const code = String(activeParty?.code || 'abc').toLowerCase();
-    return orders.filter((o: any) => {
-      const pCode = String(o.party_code || o.v || '').toLowerCase();
-      const pName = String(o.party || o.party_name || '').toLowerCase();
-      return pCode === code || pName.includes(code) || (code === 'abc' && pName.includes('abc'));
-    });
-  }, [orders, activeParty?.code]);
+  const belongs = (code: string) => isVendorUser || (!!selectedPartyCode && code === selectedPartyCode);
+  const vendorOrders = useMemo(
+    () => orders.filter((o: any) => belongs(String(o.party_code || o.v || ''))),
+    [orders, selectedPartyCode, isVendorUser]
+  );
 
   const vendorOrderIds = useMemo(
     () => new Set(vendorOrders.map((o: any) => String(o.id || o.order_no || ''))),
@@ -76,13 +66,11 @@ export const VendorReportPage: React.FC = () => {
   }, [vendorOrders]);
 
   const vendorBills = useMemo(() => {
-    const code = String(activeParty?.code || 'abc').toLowerCase();
     return factoryBills.filter((b) => {
-      const billVendor = String(b.v || '').toLowerCase();
-      if (billVendor === code) return true;
+      if (belongs(String(b.v || ''))) return true;
       return (b.lines || []).some((l) => vendorOrderIds.has(l.o));
     });
-  }, [factoryBills, activeParty?.code, vendorOrderIds]);
+  }, [factoryBills, selectedPartyCode, isVendorUser, vendorOrderIds]);
 
   const totalBilled = useMemo(() => {
     return vendorBills.reduce(
@@ -107,7 +95,7 @@ export const VendorReportPage: React.FC = () => {
     );
   }, [prodLogs, vendorOrderIds]);
 
-  const displayLogs = vendorProdLogs.length > 0 ? vendorProdLogs : prodLogs.slice(0, 4);
+  const displayLogs = vendorProdLogs;
 
   const totalTodayKg = useMemo(() => {
     return displayLogs.reduce((acc, p: any) => acc + (Number(p.kg || p.knitKg || p.qty_kg) || 0), 0);
@@ -147,8 +135,16 @@ export const VendorReportPage: React.FC = () => {
     return list;
   }, [vendorOrders]);
 
+  // QC pass rate: share of this vendor's inspections that both sides passed
+  const qcPassRate = useMemo(() => {
+    const mine = (qcInspections || []).filter((q: any) => vendorOrderIds.has(String(q.o || q.order_no || q.orderId || '')));
+    if (!mine.length) return null;
+    const passed = mine.filter((q: any) => q.fac?.v === 'ok' && q.ven?.v === 'ok').length;
+    return Math.round((passed / mine.length) * 1000) / 10;
+  }, [qcInspections, vendorOrderIds]);
+
   const handleExportExcel = () => {
-    const safeParty = String(activeParty?.code || 'ABC').toUpperCase();
+    const safeParty = String(activeParty.code || 'vendor').toUpperCase();
     addToast({
       type: 'success',
       title: 'Excel রিপোর্ট তৈরি হয়েছে',
@@ -200,10 +196,10 @@ export const VendorReportPage: React.FC = () => {
               <Building2 size={14} /> {activeParty.name}
             </span>
 
-            {parties.length > 1 && (
+            {!isVendorUser && parties.length > 1 && (
               <select
                 value={selectedPartyCode}
-                onChange={(e) => setSelectedPartyCode(e.target.value)}
+                onChange={(e) => setPreviewPartyCode(e.target.value)}
                 className="no-pdf"
                 style={{
                   fontSize: '0.82rem',
@@ -218,7 +214,7 @@ export const VendorReportPage: React.FC = () => {
                 aria-label="পার্টি নির্বাচন করুন"
               >
                 {parties.map((p) => {
-                  const pCode = String(p.code || 'abc');
+                  const pCode = String(p.code || '');
                   return (
                     <option key={pCode} value={pCode}>
                       {p.name} ({pCode.toUpperCase()})
@@ -237,36 +233,10 @@ export const VendorReportPage: React.FC = () => {
                 gap: 4,
               }}
             >
-              · {t('ফ্যাক্টরি')}: <b>{factoryProfile?.name || 'রহমান নিটিং ইন্ডাস্ট্রিজ'}</b>
+              · {t('ফ্যাক্টরি')}: <b>{factoryProfile?.name || '—'}</b>
             </span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                fontSize: '0.78rem',
-                fontWeight: 600,
-                color: 'var(--ok)',
-                background: 'rgba(22, 163, 74, 0.1)',
-                padding: '3px 10px',
-                borderRadius: 999,
-              }}
-            >
-              <span
-                style={{
-                  width: 7,
-                  height: 7,
-                  borderRadius: '50%',
-                  background: 'var(--ok)',
-                  display: 'inline-block',
-                }}
-              />
-              {t('লাইভ এক্সিকিউটিভ ভিউ')}
-            </span>
-          </div>
         </div>
 
         {/* Main Title, Subtitle, Dynamic Date & Action Buttons */}
@@ -294,7 +264,7 @@ export const VendorReportPage: React.FC = () => {
               {t('দৈনিক এক্সিকিউটিভ রিপোর্ট')}
             </h2>
             <p style={{ margin: 0, color: 'var(--muted)', fontSize: '0.92rem', lineHeight: 1.5 }}>
-              <b>{activeParty.name}</b> {t('এর জন্য লাইভ উৎপাদন, ডেলিভারি ও কোয়ালিটি সামারি')} · <b>{factoryProfile?.name || 'রহমান নিটিং ইন্ডাস্ট্রিজ'}</b>
+              <b>{activeParty.name}</b> {t('এর জন্য লাইভ উৎপাদন, ডেলিভারি ও কোয়ালিটি সামারি')} · <b>{factoryProfile?.name || '—'}</b>
             </p>
 
             {/* Dynamic Date Display & Date Picker Controls */}
@@ -386,13 +356,13 @@ export const VendorReportPage: React.FC = () => {
         </div>
         <div className="kpi">
           <span>{t('QC পাস রেট')}</span>
-          <b style={{ color: 'var(--ok)' }}>{language === 'en' ? '98.2%' : '৯৮.২%'}</b>
+          <b style={{ color: 'var(--ok)' }}>{qcPassRate === null ? '—' : `${bnNum(qcPassRate)}%`}</b>
           <i>{t('দুই পক্ষের সম্মতিতে পাস')}</i>
         </div>
         <div className="kpi">
           <span>{t('মোট ডেলিভারি চালান')}</span>
           <b>{totalDelivered > 0 ? `${bnNum(totalDelivered.toLocaleString('en-IN'))} kg` : `0 kg`}</b>
-          <i>{bnNum(deliveryChallans.length)} {language === 'en' ? 'challans sent' : 'টি চালানে পাঠানো'}</i>
+          <i>{bnNum(deliveryChallans.filter((c: any) => belongs(String(c.v || c.party_code || ''))).length)} {language === 'en' ? 'challans sent' : 'টি চালানে পাঠানো'}</i>
         </div>
         <div className="kpi">
           <span>{t('বকেয়া বিল')}</span>

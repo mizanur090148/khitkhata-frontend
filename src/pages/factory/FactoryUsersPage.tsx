@@ -3,14 +3,13 @@ import { useApp } from '@/context/AppContext';
 import { bnNum } from '@/utils/formatters';
 
 export const FactoryUsersPage: React.FC = () => {
-  const { users, addUser, toggleUserStatus, addToast, t, language } = useApp();
+  const { users, addUser, toggleUserStatus, addToast, factoryProfile, t, language } = useApp();
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
 
   // Form state
   const [name, setName] = useState<string>('');
   const [roleTitle, setRoleTitle] = useState<string>('');
   const [phone, setPhone] = useState<string>('');
-  const [org, setOrg] = useState<string>('রহমান নিটিং ইন্ডাস্ট্রিজ');
   const [canMsg, setCanMsg] = useState<boolean>(true);
 
   const handleCreateUser = async (e: React.FormEvent) => {
@@ -21,13 +20,13 @@ export const FactoryUsersPage: React.FC = () => {
       designation: roleTitle || 'স্টাফ',
       phone,
       email: `${phone}@knitkhata.com`,
-      role: (org.includes('রহমান') ? 'owner' : 'vendor') as any,
+      role: 'operator' as any,
       shift: 'সাধারণ',
       status: 'Active',
-      organization_name: org,
+      organization_name: factoryProfile?.name,
       is_active: true,
       can_message: canMsg,
-      is_vendor_rep: !org.includes('রহমান'),
+      is_vendor_rep: false,
     });
     setName('');
     setRoleTitle('');
@@ -105,7 +104,7 @@ export const FactoryUsersPage: React.FC = () => {
                     <b>{u.name}</b>
                     <div className="small muted">{u.designation || (language === 'en' ? 'Staff' : 'স্টাফ')}</div>
                   </td>
-                  <td>{u.organization_name || (language === 'en' ? 'Rahman Knitting Industries' : 'রহমান নিটিং ইন্ডাস্ট্রিজ')}</td>
+                  <td>{u.organization_name || factoryProfile?.name || '—'}</td>
                   <td className="mono small">{u.phone}</td>
                   <td style={{ textAlign: 'center' }}>
                     <span
@@ -196,14 +195,11 @@ export const FactoryUsersPage: React.FC = () => {
                 />
               </label>
 
-              <label className="f">
-                {t('প্রতিষ্ঠান')}
-                <select value={org} onChange={(e) => setOrg(e.target.value)}>
-                  <option value="রহমান নিটিং ইন্ডাস্ট্রিজ">{language === 'en' ? 'Rahman Knitting Industries (Factory)' : 'রহমান নিটিং ইন্ডাস্ট্রিজ (ফ্যাক্টরি)'}</option>
-                  <option value="ABC Knit Composite">{language === 'en' ? 'ABC Knit Composite (Vendor)' : 'ABC Knit Composite (ভেন্ডর)'}</option>
-                  <option value="XYZ Fashion Ltd">{language === 'en' ? 'XYZ Fashion Ltd (Vendor)' : 'XYZ Fashion Ltd (ভেন্ডর)'}</option>
-                </select>
-              </label>
+              <p className="small muted" style={{ margin: 0 }}>
+                {language === 'en'
+                  ? 'This adds a staff login for your own factory. Vendors register themselves; link them by saving their mobile number in the Party List.'
+                  : 'এখানে শুধু আপনার ফ্যাক্টরির স্টাফ যোগ হবে। ভেন্ডর নিজে রেজিস্ট্রেশন করবেন; পার্টি তালিকায় তাঁর মোবাইল নম্বর সেভ করলেই যুক্ত হবেন।'}
+              </p>
 
               <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', marginTop: 4 }}>
                 <input

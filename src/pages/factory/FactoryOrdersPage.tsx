@@ -1121,7 +1121,7 @@ export const FactoryOrdersPage: React.FC = () => {
                       {/* 2. ভেন্ডর */}
                       <td style={{ padding: '11px 14px' }}>
                         <span style={{ fontWeight: 600, color: 'var(--ink)', fontSize: '0.88rem' }}>
-                          {o.party || o.buyer || 'ABC Knit Composite'}
+                          {o.party || o.buyer || '—'}
                         </span>
                       </td>
 

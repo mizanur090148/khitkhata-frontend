@@ -3,66 +3,79 @@ import { Building2, CreditCard, Bell, ShieldCheck } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 
 export const FactoryProfilePage: React.FC = () => {
-  const { role, factoryProfile, updateFactoryProfileInfo, parties, logout, addToast, t, language } = useApp();
+  const { role, factoryProfile, updateFactoryProfileInfo, parties, logout, addToast, t, language, vendorViewParty, vendorName } = useApp();
   const isVendor = role === 'vendor' || (role as string) === 'ven';
   const [tab, setTab] = useState<'org' | 'pay' | 'notif' | 'sec'>('org');
 
-  const vendorParty = parties.find(
-    (p) => p.code === 'abc' || (p.name && p.name.includes('ABC'))
-  );
+  const vendorParty: any = vendorViewParty;
 
   // Org form state
   const [orgName, setOrgName] = useState<string>(
     isVendor
-      ? vendorParty?.name || 'ABC Knit Composite'
-      : factoryProfile.name || 'রহমান নিটিং ইন্ডাস্ট্রিজ'
+      ? vendorName
+      : factoryProfile.name || '—'
   );
   const [area, setArea] = useState<string>(
     isVendor
-      ? vendorParty?.addr || 'আশুলিয়া, সাভার, ঢাকা'
-      : factoryProfile.area || 'কড্ডা, কাশিমপুর রোড, গাজীপুর'
+      ? vendorParty?.addr || ''
+      : factoryProfile.loc || factoryProfile.address || ''
   );
   const [phone, setPhone] = useState<string>(
     isVendor
-      ? vendorParty?.phone || '01913000000'
-      : '01711000000'
+      ? vendorParty?.phone || ''
+      : factoryProfile.phone || ''
   );
-  const [bin, setBin] = useState<string>(isVendor ? '002984123-0102' : '001234567-0101');
-  const [totalMc, setTotalMc] = useState<number>(isVendor ? 0 : factoryProfile.totalMachines || 24);
+  const [bin, setBin] = useState<string>(isVendor ? '' : factoryProfile.bin || '');
+  const [totalMc, setTotalMc] = useState<number>(isVendor ? 0 : factoryProfile.machinesCount || 0);
 
   // Bank & Pay form state
-  const [bankName, setBankName] = useState<string>(
-    isVendor ? 'ব্র্যাক ব্যাংক লিঃ' : 'ইসলামী ব্যাংক বাংলাদেশ লিঃ'
-  );
-  const [branch, setBranch] = useState<string>(isVendor ? 'আশুলিয়া শাখা' : 'গাজীপুর চৌরাস্তা শাখা');
-  const [accNo, setAccNo] = useState<string>(isVendor ? '1501200000001' : '20501234567890100');
-  const [routing, setRouting] = useState<string>(isVendor ? '060261891' : '125271890');
-  const [bkashMerchant, setBkashMerchant] = useState<string>(isVendor ? '01913-998877' : '01711-234567');
+  const [bankName, setBankName] = useState<string>('');
+  const [branch, setBranch] = useState<string>('');
+  const [accNo, setAccNo] = useState<string>('');
+  const [routing, setRouting] = useState<string>('');
+  const [bkashMerchant, setBkashMerchant] = useState<string>('');
 
   // Security form state
   const [oldPw, setOldPw] = useState<string>('');
   const [newPw, setNewPw] = useState<string>('');
 
+  // Profile data arrives after the first render
+  React.useEffect(() => {
+    if (isVendor) {
+      setOrgName(vendorName);
+      setArea(vendorParty?.addr || '');
+      setPhone(vendorParty?.phone || '');
+    } else {
+      setOrgName(factoryProfile.name || '');
+      setArea(factoryProfile.loc || factoryProfile.address || '');
+      setPhone(factoryProfile.phone || '');
+      setBin(factoryProfile.bin || '');
+      setTotalMc(factoryProfile.machinesCount || 0);
+    }
+  }, [isVendor, vendorName, vendorParty?.code, factoryProfile.id, factoryProfile.name]);
+
   const handleSaveOrg = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isVendor) {
+      addToast({
+        type: 'info',
+        message: language === 'en' ? 'Your company details are maintained by the factory in its Party List.' : 'আপনার প্রতিষ্ঠানের তথ্য ফ্যাক্টরি তাদের পার্টি তালিকায় রাখে; বদলাতে ফ্যাক্টরিকে জানান।',
+      });
+      return;
+    }
     await updateFactoryProfileInfo({
       name: orgName,
-      area,
-      totalMachines: totalMc,
-    });
-    addToast({
-      type: 'success',
-      title: language === 'en' ? 'Profile Updated' : 'প্রোফাইল আপডেট হয়েছে',
-      message: language === 'en' ? 'Organization details saved successfully.' : 'প্রতিষ্ঠানের তথ্য সফলভাবে সংরক্ষিত হয়েছে।',
+      loc: area,
+      address: area,
+      machinesCount: totalMc,
     });
   };
 
   const handleSavePay = (e: React.FormEvent) => {
     e.preventDefault();
     addToast({
-      type: 'success',
-      title: language === 'en' ? 'Payment Settings Saved' : 'পেমেন্ট সেটিংস সংরক্ষিত',
-      message: language === 'en' ? 'Bank and merchant account details updated.' : 'ব্যাংক ও মার্চেন্ট অ্যাকাউন্টের বিবরণ আপডেট হয়েছে।',
+      type: 'info',
+      message: language === 'en' ? 'Payment settings are not stored on the server yet.' : 'পেমেন্ট সেটিংস এখনো সার্ভারে সেভ করার ব্যবস্থা নেই।',
     });
   };
 
@@ -79,9 +92,8 @@ export const FactoryProfilePage: React.FC = () => {
     setOldPw('');
     setNewPw('');
     addToast({
-      type: 'success',
-      title: language === 'en' ? 'Password Changed' : 'পাসওয়ার্ড সফলভাবে পরিবর্তিত',
-      message: language === 'en' ? 'Please use your new password on next login.' : 'পরবর্তী লগইনে নতুন পাসওয়ার্ড ব্যবহার করুন।',
+      type: 'info',
+      message: language === 'en' ? 'To change your password, sign out and use "Forgot password" on the login page.' : 'পাসওয়ার্ড বদলাতে লগআউট করে লগইন পেজের "পাসওয়ার্ড ভুলে গেছেন" ব্যবহার করুন।',
     });
   };
 

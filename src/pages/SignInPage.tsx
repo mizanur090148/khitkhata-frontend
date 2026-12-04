@@ -26,7 +26,7 @@ export const SignInPage: React.FC = () => {
   // Forgot Password Modal State
   const [isForgotModalOpen, setIsForgotModalOpen] = useState(false);
   const [forgotIdentifier, setForgotIdentifier] = useState('');
-  const [forgotOtp, setForgotOtp] = useState('123456');
+  const [forgotOtp, setForgotOtp] = useState('');
   const [forgotNewPass, setForgotNewPass] = useState('');
   const [showForgotPass, setShowForgotPass] = useState(false);
   const [forgotStep, setForgotStep] = useState<1 | 2>(1);
@@ -98,12 +98,6 @@ export const SignInPage: React.FC = () => {
     }
   };
 
-  // Quick autofill helper for testing
-  const autofillDemo = (identifier: string) => {
-    setInIdentifier(identifier);
-    setInPass('demo1234');
-  };
-
   // Forgot Password Handlers
   const handleForgotRequestOtp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -118,13 +112,11 @@ export const SignInPage: React.FC = () => {
       await apiClient.post('/auth/send-otp', { phone: forgotIdentifier, purpose: 'reset' });
       setForgotLoading(false);
       setForgotStep(2);
-      setForgotOtp('123456');
-      addToast({ type: 'info', message: 'OTP কোড পাঠানো হয়েছে (ডিফল্ট: 123456)।' });
-    } catch {
+      setForgotOtp('');
+      addToast({ type: 'info', message: 'OTP কোড পাঠানো হয়েছে।' });
+    } catch (err: any) {
       setForgotLoading(false);
-      setForgotStep(2);
-      setForgotOtp('123456');
-      addToast({ type: 'info', message: 'ডেমো মোডে ওটিপি কোড 123456 লিখুন।' });
+      setForgotError(err?.message || 'OTP পাঠানো যায়নি।');
     }
   };
 
@@ -188,50 +180,6 @@ export const SignInPage: React.FC = () => {
             <div>
               <b style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--ink)', letterSpacing: '-0.02em', display: 'block' }}>নিটখাতা</b>
               <div style={{ fontSize: '0.95rem', color: 'var(--muted)', marginTop: '4px' }}>আপনার অ্যাকাউন্টে সাইন ইন করুন</div>
-            </div>
-          </div>
-
-          {/* Quick Fill Demo Pills */}
-          <div style={{ background: 'var(--surface2)', border: '1px solid var(--line)', borderRadius: '10px', padding: '10px 12px' }}>
-            <span className="small muted" style={{ display: 'block', marginBottom: '6px', fontWeight: 600 }}>
-              ⚡ দ্রুত টেস্ট করতে ক্লিক করুন (ডেমো অ্যাকাউন্ট):
-            </span>
-            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className="demo-pill-btn"
-                onClick={() => autofillDemo('01711889900')}
-              >
-                🏭 ফ্যাক্টরি (০১৭১১-৮৮৯৯০০)
-              </button>
-              <button
-                type="button"
-                className="demo-pill-btn"
-                onClick={() => autofillDemo('demo@silposetu.com')}
-              >
-                ✉️ ফ্যাক্টরি ইমেইল
-              </button>
-              <button
-                type="button"
-                className="demo-pill-btn"
-                onClick={() => autofillDemo('01913000000')}
-              >
-                👔 ভেন্ডর (০১৯১৩-০০০০০০)
-              </button>
-              <button
-                type="button"
-                className="demo-pill-btn"
-                onClick={() => autofillDemo('01615000000')}
-              >
-                ⚙️ সাপ্লায়ার (০১৬১৫-০০০০০০)
-              </button>
-              <button
-                type="button"
-                className="demo-pill-btn"
-                onClick={() => autofillDemo('01819000000')}
-              >
-                🤝 পার্টনার (০১৮১৯-০০০০০০)
-              </button>
             </div>
           </div>
 
@@ -387,20 +335,9 @@ export const SignInPage: React.FC = () => {
                 <p className="small muted" style={{ margin: 0 }}>
                   <b className="mono">{forgotIdentifier}</b> ঠিকানায় পাঠানো ৬ সংখ্যার OTP কোড এবং নতুন পাসওয়ার্ড দিন।
                 </p>
-                <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '6px', padding: '8px 12px', fontSize: '0.82rem', color: '#166534' }}>
-                  💡 <strong>নোট:</strong> এসএমএস গেটওয়ে নিষ্ক্রিয় থাকায় ডিফল্ট OTP কোড <strong>123456</strong> রাখা হয়েছে।
-                </div>
                 <label className="fld">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span>OTP কোড</span>
-                    <button
-                      type="button"
-                      className="lnk"
-                      style={{ fontSize: '0.78rem' }}
-                      onClick={() => setForgotOtp('123456')}
-                    >
-                      123456 বসান
-                    </button>
                   </div>
                   <input
                     type="text"
@@ -408,7 +345,7 @@ export const SignInPage: React.FC = () => {
                     maxLength={6}
                     value={forgotOtp}
                     onChange={(e) => setForgotOtp(e.target.value)}
-                    placeholder="123456"
+                    placeholder="------"
                     required
                     style={{ fontSize: '1.2rem', letterSpacing: '3px', textAlign: 'center', fontWeight: 600 }}
                   />

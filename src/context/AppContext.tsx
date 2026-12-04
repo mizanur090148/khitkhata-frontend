@@ -158,6 +158,15 @@ interface AppContextType {
   formatTk: (n: number | string | undefined | null) => string;
   tkSymbol: string;
 
+  // Vendor perspective (a signed-in vendor, or a factory previewing one of its vendors)
+  isVendorUser: boolean;
+  vendorViewParty: any | null;
+  vendorName: string;
+  vendorContact: string;
+  setPreviewPartyCode: (code: string) => void;
+  isVendorPartyCode: (code?: string | null) => boolean;
+  isVendorOrder: (order: any) => boolean;
+
   // Selected Entities
   selectedOrderId: string;
   setSelectedOrderId: (id: string) => void;
@@ -306,6 +315,7 @@ interface AppContextType {
     rows: any[];
   }) => Promise<{ new_rolls: any[]; logs: any[]; done_kg: number }>;
   fetchParties: () => Promise<void>;
+  updateParty: (idOrCode: string | number, data: { phone?: string; contact?: string }) => Promise<void>;
   fetchOperators: () => Promise<void>;
   createParty: (partyData: {
     name: string;
@@ -470,7 +480,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [factoryView, setFactoryView] = useState<string>('dash');
   const [vendorView, setVendorView] = useState<string>('dash');
   const [supplierView, setSupplierView] = useState<string>('sdash');
-  const [role, setRole] = useState<UserRoleKey>('owner');
+  const [role, setRole] = useState<UserRoleKey>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('silposetu_user') || 'null')?.role === 'ven' ? 'vendor' : 'owner';
+    } catch {
+      return 'owner';
+    }
+  });
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [language, setLanguageState] = useState<Language>(() => {
     const saved = localStorage.getItem('knitkhata_lang');
@@ -539,7 +555,33 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return null;
   });
 
+  const [vendorParties, setVendorParties] = useState<any[]>([]);
+  const [previewPartyCode, setPreviewPartyCode] = useState<string>('');
+  const isVendorUser = currentUser?.role === 'ven';
+
+  useEffect(() => {
+    if (currentUser?.role === 'ven') setRole('vendor');
+    else if (currentUser?.role === 'fac') setRole('owner');
+  }, [currentUser?.id, currentUser?.role]);
+
+  useEffect(() => {
+    if (currentUser?.role === 'ven' && role !== 'vendor') setRole('vendor');
+  }, [currentUser?.role, role]);
+
+  // The API client reports an expired or revoked session
+  useEffect(() => {
+    const onUnauthorized = () => {
+      apiClient.setToken(null);
+      localStorage.removeItem('silposetu_user');
+      setCurrentUser(null);
+      navigate('/login');
+    };
+    window.addEventListener('kk:unauthorized', onUnauthorized);
+    return () => window.removeEventListener('kk:unauthorized', onUnauthorized);
+  }, [navigate]);
+
   const logout = () => {
+    apiClient.post('/auth/logout').catch(() => {});
     apiClient.setToken(null);
     localStorage.removeItem('silposetu_user');
     setCurrentUser(null);
@@ -616,6 +658,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           designation: u.designation,
           organization_name: u.organization_name,
           factory_id: u.factory_id,
+          vendor_id: u.vendor_id,
           token,
         };
         setCurrentUser(userObj);
@@ -911,6 +954,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setThreads([]);
     setFreeOffers([]);
     setVouchers([]);
+    setFactoryBills([]);
+    setStoreInventory([]);
+    setStoreLogs([]);
+    setYarns([]);
+    setVendorParties([]);
+    setPreviewPartyCode('');
+    setFactoryProfile(INITIAL_FACTORY_PROFILE);
 
     if (!currentUser?.token) {
       apiClient.setToken(null);
@@ -962,6 +1012,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         if (res && res.data) {
           const d = res.data;
           if (d.factory) setFactoryProfile(d.factory);
+          if (Array.isArray(d.vendor_parties)) setVendorParties(d.vendor_parties);
           if (Array.isArray(d.orders)) setOrders(d.orders);
           if (Array.isArray(d.machines)) setMachines(d.machines);
           if (Array.isArray(d.yarns)) setYarns(d.yarns);
@@ -1018,11 +1069,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       });
     fetchOrders();
     fetchParties();
-    fetchOperators();
     fetchQcInspections();
     fetchChallans();
-    fetchStoreData();
-    fetchDashboardData();
+    if (currentUser.role !== 'ven') {
+      fetchOperators();
+      fetchStoreData();
+      fetchDashboardData();
+    }
 
     return () => {
       cancelled = true;
@@ -1395,6 +1448,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       message: res.message || `${newParty.name} যোগ হলো · লেজার খোলা হয়েছে`,
     });
     return newParty;
+  };
+
+  const updateParty = async (idOrCode: string | number, data: { phone?: string; contact?: string }) => {
+    const res = await apiClient.put(`portal/parties/${idOrCode}`, data);
+    await fetchParties();
+    addToast({ type: 'success', title: 'পার্টি', message: res?.message || 'আপডেট হয়েছে' });
   };
 
   const togglePartyStatus = async (idOrCode: string | number) => {
@@ -2046,21 +2105,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const full: AppUserItem = { ...user, id: newId, lastSeen: 'নতুন যোগকৃত' };
     setUsers((prev) => [...prev, full]);
 
-    addToast({
-      type: 'success',
-      title: 'টিম মেম্বার যুক্ত হয়েছে',
-      message: `${user.name} কে ${user.role} রোলে যুক্ত করা হয়েছে।`,
-    });
-
     try {
-      await apiClient.post('portal/users', {
+      const res = await apiClient.post('portal/users', {
         name: user.name,
         phone: user.phone,
-        designation: user.role === 'owner' ? 'মালিক' : user.role === 'manager' ? 'ম্যানেজার' : 'অপারেটর',
+        designation: user.designation || 'স্টাফ',
         role: 'fac',
       });
-    } catch {
-      // Local fallback
+      addToast({ type: 'success', title: 'টিম মেম্বার যুক্ত হয়েছে', message: res?.message || user.name });
+    } catch (err: any) {
+      setUsers((prev) => prev.filter((u) => u.id !== newId));
+      addToast({ type: 'error', title: 'টিম মেম্বার যুক্ত হয়নি', message: err.message });
     }
   };
 
@@ -2118,8 +2173,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const updateFactoryProfileInfo = async (info: Partial<FactoryProfileInfo>) => {
-    setFactoryProfile((prev) => ({ ...prev, ...info }));
-    addToast({ type: 'success', title: 'প্রোফাইল আপডেট', message: 'ফ্যাক্টরি তথ্য ও সেটিংস সফলভাবে সংরক্ষিত হয়েছে।' });
     try {
       await apiClient.post('portal/profile', {
         name: info.name,
@@ -2128,14 +2181,40 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         phone: info.phone,
         total_machines: info.machinesCount,
       });
-    } catch {
-      // Handled
+      setFactoryProfile((prev) => ({ ...prev, ...info }));
+      addToast({ type: 'success', title: 'প্রোফাইল আপডেট', message: 'ফ্যাক্টরি তথ্য সফলভাবে সংরক্ষিত হয়েছে।' });
+    } catch (err: any) {
+      addToast({ type: 'error', title: 'প্রোফাইল সেভ হয়নি', message: err.message });
     }
   };
+
+  const vendorViewParty: any = isVendorUser
+    ? vendorParties[0] || null
+    : parties.find((p: any) => p.code === previewPartyCode) ||
+      parties.find((p: any) => p.type === 'ven') ||
+      null;
+  const vendorName: string = vendorViewParty?.name || (isVendorUser ? currentUser?.organization_name || '' : '') || '—';
+  const previewContact = (vendorViewParty as any)?.contact;
+  const vendorContact: string = isVendorUser
+    ? currentUser?.name || '—'
+    : previewContact && previewContact !== '—'
+      ? previewContact
+      : vendorName;
+  // A vendor only ever receives its own rows from the API; a factory preview filters by party.
+  const isVendorPartyCode = (code?: string | null) => isVendorUser || (!!vendorViewParty && code === vendorViewParty.code);
+  const isVendorOrder = (order: any) => isVendorPartyCode(order?.party_code || order?.v);
 
   return (
     <AppContext.Provider
       value={{
+        isVendorUser,
+        vendorViewParty,
+        vendorName,
+        vendorContact,
+        setPreviewPartyCode,
+        isVendorPartyCode,
+        isVendorOrder,
+        updateParty,
         screen,
         setScreen,
         marketingPage,

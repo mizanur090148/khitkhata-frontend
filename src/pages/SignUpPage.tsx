@@ -190,7 +190,7 @@ export const SignUpPage: React.FC = () => {
     agree: false,
     plan: 'g',
     bill: 'm',
-    otp: '123456',
+    otp: '',
   });
 
   const suMc = () => {
@@ -308,17 +308,18 @@ export const SignUpPage: React.FC = () => {
 
     if (Object.keys(errors).length === 0) {
       // Trigger background SMS OTP request
-      apiClient.post('/auth/send-otp', { phone: ph, purpose: 'register' }).catch(() => {});
+      apiClient
+        .post('/auth/send-otp', { phone: ph, purpose: 'register' })
+        .catch((err: any) => addToast({ type: 'error', title: 'OTP', message: err?.message || 'OTP পাঠানো যায়নি।' }));
       setOtpTimer(60);
       setCanResendOtp(false);
 
       if (r === 'fac') {
         const mcCount = suMc();
         const rec = planFor(mcCount);
-        setSuD((prev) => ({ ...prev, plan: rec.k, otp: prev.otp || '123456' }));
+        setSuD((prev) => ({ ...prev, plan: rec.k, otp: prev.otp }));
         setSuStep('plan');
       } else {
-        setSuD((prev) => ({ ...prev, otp: prev.otp || '123456' }));
         setSuStep(2);
       }
       setLoginMsg('');
@@ -327,9 +328,9 @@ export const SignUpPage: React.FC = () => {
 
   const handleOtpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const v = (suD.otp || '123456').replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d))).trim();
+    const v = suD.otp.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d))).trim();
     if (!/^\d{6}$/.test(v)) {
-      setSuErr({ otp: '৬ সংখ্যার ওটিপি কোড লিখুন (যেমন: 123456)' });
+      setSuErr({ otp: '৬ সংখ্যার ওটিপি কোড লিখুন' });
       return;
     }
     setSuErr({});
@@ -358,13 +359,7 @@ export const SignUpPage: React.FC = () => {
     };
 
     try {
-      try {
-        await apiClient.post('/auth/verify-otp', { phone: phClean, code: v });
-      } catch (otpErr: any) {
-        if (v !== '123456') {
-          throw new Error(otpErr?.response?.data?.message || 'ওটিপি কোড সঠিক নয়। ডিফল্ট ওটিপি: 123456');
-        }
-      }
+      await apiClient.post('/auth/verify-otp', { phone: phClean, code: v });
 
       const res = await registerUser(payload);
       setIsLoading(false);
@@ -895,57 +890,21 @@ export const SignUpPage: React.FC = () => {
             <div className="lg-otp">
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
                 <b style={{ fontSize: '1.1rem' }}>মোবাইল নম্বর যাচাই (OTP)</b>
-                <span
-                  style={{
-                    fontSize: '0.78rem',
-                    background: '#e0f2fe',
-                    color: '#0369a1',
-                    border: '1px solid #bae6fd',
-                    padding: '2px 8px',
-                    borderRadius: '12px',
-                    fontWeight: 600,
-                  }}
-                >
-                  ডিফল্ট কোড: 123456
-                </span>
               </div>
               <p className="small muted" style={{ marginBottom: '10px' }}>
                 <span className="mono" style={{ fontWeight: 600, color: 'var(--ink)' }}>{suD.ph}</span> নম্বরে ৬ সংখ্যার ভেরিফিকেশন কোড পাঠানো হয়েছে।
               </p>
 
-              <div
-                style={{
-                  background: '#f0fdf4',
-                  border: '1px solid #bbf7d0',
-                  borderRadius: '8px',
-                  padding: '10px 14px',
-                  marginBottom: '14px',
-                  fontSize: '0.85rem',
-                  color: '#166534',
-                  lineHeight: '1.5',
-                }}
-              >
-                💡 <strong>টেস্টিং ও ডেমো সক্রিয়:</strong> লাইভ এসএমএস গেটওয়ে নিষ্ক্রিয় থাকায় ডিফল্ট ওটিপি <strong>123456</strong> নির্ধারণ করা আছে। সরাসরি নিচের বাটনে চাপুন।
-              </div>
-
               <label className="fld">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span>OTP কোড <b className="req">*</b></span>
-                  <button
-                    type="button"
-                    className="lnk"
-                    style={{ fontSize: '0.8rem' }}
-                    onClick={() => updateSuField('otp', '123456')}
-                  >
-                    123456 বসান
-                  </button>
                 </div>
                 <input
                   type="text"
                   inputMode="numeric"
                   maxLength={6}
                   autoComplete="one-time-code"
-                  placeholder="123456"
+                  placeholder="------"
                   className={`otp ${suErr.otp ? 'bad' : ''}`}
                   value={suD.otp}
                   onChange={(e) => updateSuField('otp', e.target.value)}
@@ -987,14 +946,10 @@ export const SignUpPage: React.FC = () => {
                       addToast({
                         type: 'info',
                         title: 'নতুন OTP কোড',
-                        message: `${suD.ph} নম্বরে কোড পাঠানো হয়েছে (ডিফল্ট: 123456)।`,
+                        message: `${suD.ph} নম্বরে কোড পাঠানো হয়েছে।`,
                       });
-                    } catch {
-                      addToast({
-                        type: 'info',
-                        title: 'OTP সার্ভিস',
-                        message: 'ডিফল্ট ওটিপি কোড: 123456',
-                      });
+                    } catch (err: any) {
+                      addToast({ type: 'error', title: 'OTP', message: err?.message || 'OTP পাঠানো যায়নি।' });
                     }
                   }}
                 >

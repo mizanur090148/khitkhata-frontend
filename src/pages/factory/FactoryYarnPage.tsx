@@ -51,6 +51,7 @@ export const FactoryYarnPage: React.FC = () => {
     openPrintModal,
     t,
     language,
+    isVendorOrder,
   } = useApp();
 
   const isVendor = role === 'vendor' || (role as string) === 'ven';
@@ -109,18 +110,8 @@ export const FactoryYarnPage: React.FC = () => {
     const rows: YarnRowItem[] = [];
 
     orders.forEach((o: any) => {
-      const partyCode = o.party_code || o.v || (parties.find((p) => p.name === o.party)?.code) || 'abc';
-      const myPartyCode = (currentUser as any)?.party_code || (currentUser as any)?.party || 'abc';
-      const myOrgName = currentUser?.organization_name;
-
-      if (isVendor) {
-        const matchParty =
-          partyCode === myPartyCode ||
-          (myOrgName && (o.party === myOrgName || vName(partyCode) === myOrgName)) ||
-          partyCode === 'abc' ||
-          (o.party && o.party.includes('ABC'));
-        if (!matchParty) return;
-      }
+      const partyCode = o.party_code || o.v || (parties.find((p) => p.name === o.party)?.code) || '';
+      if (isVendor && !isVendorOrder(o)) return;
 
       const lines = o.lines || [];
       const need: Record<string, number> = {};
@@ -239,7 +230,7 @@ export const FactoryYarnPage: React.FC = () => {
     });
 
     return rows;
-  }, [orders, parties, isVendor, currentUser]);
+  }, [orders, parties, isVendor, isVendorOrder]);
 
   // Status calculator
   const stOf = (r: YarnRowItem) => {

@@ -24,6 +24,7 @@ export const FactoryChallanPage: React.FC = () => {
     openPrintModal,
     t,
     language,
+    isVendorPartyCode,
   } = useApp();
 
   const isVendor = role === 'vendor' || (role as string) === 'ven';
@@ -181,17 +182,10 @@ export const FactoryChallanPage: React.FC = () => {
   // Filter challans for vendor vs factory
   const listChallans = useMemo(() => {
     if (isVendor) {
-      const myPartyCode = (currentUser as any)?.party_code || (currentUser as any)?.party || 'abc';
-      const myOrgName = currentUser?.organization_name;
-      return deliveryChallans.filter((c) => {
-        if (c.v === myPartyCode || c.party_code === myPartyCode) return true;
-        if (myOrgName && (c.party === myOrgName || vName(c.v || c.party_code) === myOrgName)) return true;
-        if (currentUser?.name && c.ven?.by?.includes(currentUser.name)) return true;
-        return c.v === 'abc' || c.party_code === 'abc' || (c.party && c.party.includes('ABC'));
-      });
+      return deliveryChallans.filter((c) => isVendorPartyCode(c.v || c.party_code));
     }
     return deliveryChallans;
-  }, [deliveryChallans, isVendor, currentUser, parties]);
+  }, [deliveryChallans, isVendor, isVendorPartyCode]);
 
   // Status helper with status key for filtering
   const chState = (c: any) => {

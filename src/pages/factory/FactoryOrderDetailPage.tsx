@@ -7,6 +7,7 @@ export const FactoryOrderDetailPage: React.FC = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const { orders, yarns, qcLogs, prodLogs, selectedOrderId, deleteOrder, role, t, language, tkSymbol } = useApp();
+  const { parties: allParties } = useApp();
   const isVendor = role === 'vendor' || (role as string) === 'ven';
 
   const activeOrder =
@@ -115,7 +116,7 @@ export const FactoryOrderDetailPage: React.FC = () => {
             {primaryLine.gsm ? ` ${primaryLine.gsm} GSM` : ''}
           </h2>
           <p>
-            {o.party || o.buyer || 'ABC Knit Composite'} · {language === 'en' ? 'Started ' : 'শুরু '}{o.orderDate || (language === 'en' ? '01 May 2026' : '০১ মে ২০২৬')}
+            {o.party || o.buyer || '—'} · {language === 'en' ? 'Started ' : 'শুরু '}{o.orderDate || (language === 'en' ? '01 May 2026' : '০১ মে ২০২৬')}
           </p>
         </div>
         <div className="row" style={{ alignItems: 'center', gap: 8 }}>
@@ -438,14 +439,14 @@ export const FactoryOrderDetailPage: React.FC = () => {
       <div className="card">
         <h3>{language === 'en' ? 'Vendor Access' : 'ভেন্ডর অ্যাক্সেস'}</h3>
         <p className="small muted" style={{ marginTop: -4 }}>
-          {language === 'en' ? 'Those from ' + (o.party || 'ABC Knit Composite') + ' who can view this order' : (o.party || 'ABC Knit Composite') + '-এর যারা এই অর্ডার দেখতে পারেন'}
+          {language === 'en' ? 'Those from ' + (o.party || '—') + ' who can view this order' : (o.party || '—') + '-এর যারা এই অর্ডার দেখতে পারেন'}
         </p>
         <div
           className="row"
           style={{ justifyContent: 'space-between', padding: '6px 0', alignItems: 'center' }}
         >
           <div>
-            <b>{language === 'en' ? 'Md. Kamrul Hasan' : 'মো. কামরুল হাসান'}</b> <span className="small muted">· Knitting Merchandiser</span>
+            <b>{allParties.find((p: any) => p.code === o.party_code)?.contact || o.party || '—'}</b> <span className="small muted">· Knitting Merchandiser</span>
           </div>
           <span className="pill p-ok">{t('সক্রিয়')}</span>
         </div>
