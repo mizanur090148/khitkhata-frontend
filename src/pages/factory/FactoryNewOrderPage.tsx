@@ -3,17 +3,9 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useApp } from '@/context/AppContext';
 import { bnNum } from '@/utils/formatters';
 import { SubcontractOrderItem, OrderLineItem } from '@/types/domain.types';
-import {
-  UserPlus,
-  Building2,
-  Phone,
-  User,
-  MapPin,
-  Calendar,
-  X,
-  Sparkles,
-  AlertCircle,
-} from 'lucide-react';
+import { UserPlus } from 'lucide-react';
+import { PartyModal } from '@/components/common/PartyModal';
+import { PartyItem } from '@/types/domain.types';
 
 // Exact constants from KnitKhata.html
 const PLACES = [
@@ -219,7 +211,7 @@ const createBlankLine = (uid: number, place = 'Body'): OrderLineState => ({
 export const FactoryNewOrderPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { orders, parties, machines, createOrder, createParty, addToast, setSelectedOrderId, fetchParties, t, language, tkSymbol } = useApp();
+  const { orders, parties, machines, createOrder, addToast, setSelectedOrderId, fetchParties, t, language, tkSymbol } = useApp();
 
   // Basic Form States - initially empty for fresh new entry
   const [pubDate, setPubDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
@@ -235,93 +227,22 @@ export const FactoryNewOrderPage: React.FC = () => {
   const [vendorDropdownOpen, setVendorDropdownOpen] = useState(false);
   const vendorDropdownRef = useRef<HTMLDivElement>(null);
 
-  // Modal state for creating new party / buyer directly from new order page
+  // "New Vendor" popup on top of the order form
   const [showAddPartyModal, setShowAddPartyModal] = useState(false);
   const [modalPartyName, setModalPartyName] = useState('');
-  const [modalPartyContact, setModalPartyContact] = useState('');
-  const [modalPartyPhone, setModalPartyPhone] = useState('');
-  const [modalPartyAddress, setModalPartyAddress] = useState('');
-  const [modalPartyRate, setModalPartyRate] = useState('');
-  const [modalPartyOpening, setModalPartyOpening] = useState('0');
-  const [modalPartyTerms, setModalPartyTerms] = useState('বিলের ৩০ দিনের মধ্যে');
-  const [modalPartyEmail, setModalPartyEmail] = useState('');
-  const [modalPartyBin, setModalPartyBin] = useState('');
-  const [modalPartyError, setModalPartyError] = useState<string | null>(null);
-  const [modalPartySubmitting, setModalPartySubmitting] = useState(false);
 
   const handleOpenAddPartyModal = () => {
-    // If the user already typed a non-empty name into the vendor input, prefill it
-    if (vendorName.trim() && !vendorId) {
-      setModalPartyName(vendorName.trim());
-    } else {
-      setModalPartyName('');
-    }
-    setModalPartyError(null);
+    // If the user already typed a new name into the vendor input, prefill it
+    setModalPartyName(vendorName.trim() && !vendorId ? vendorName.trim() : '');
     setVendorDropdownOpen(false);
     setShowAddPartyModal(true);
   };
 
-  const handleCreatePartySubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setModalPartyError(null);
-
-    const trimmedName = modalPartyName.trim();
-    if (!trimmedName) {
-      setModalPartyError('পার্টি বা বায়ারের নাম আবশ্যক।');
-      return;
-    }
-
-    const isDuplicate = parties.some(
-      (p) => (p.name || '').trim().toLowerCase() === trimmedName.toLowerCase()
-    );
-    if (isDuplicate) {
-      setModalPartyError(`"${trimmedName}" নামে আগেই একটা পার্টি তালিকায় বিদ্যমান।`);
-      return;
-    }
-
-    setModalPartySubmitting(true);
-    try {
-      const createdParty = await createParty({
-        name: trimmedName,
-        type: 'ven', // Buyer / Vendor party
-        contact: modalPartyContact.trim() || '—',
-        phone: modalPartyPhone.trim() || '—',
-        addr: modalPartyAddress.trim() || '—',
-        rate: modalPartyRate ? parseFloat(modalPartyRate) : 0,
-        open: modalPartyOpening ? parseFloat(modalPartyOpening) : 0,
-        terms: modalPartyTerms.trim() || 'বিলের ৩০ দিনের মধ্যে',
-        email: modalPartyEmail.trim(),
-        bin: modalPartyBin.trim(),
-      });
-
-      // Immediately select the newly created party in the vendor dropdown without page reload
-      setVendorName(createdParty.name);
-      setVendorId(createdParty.id ?? null);
-      setVendorDropdownOpen(false);
-
-      // Close modal and reset fields
-      setShowAddPartyModal(false);
-      setModalPartyName('');
-      setModalPartyContact('');
-      setModalPartyPhone('');
-      setModalPartyAddress('');
-      setModalPartyRate('');
-      setModalPartyOpening('0');
-      setModalPartyTerms('বিলের ৩০ দিনের মধ্যে');
-      setModalPartyEmail('');
-      setModalPartyBin('');
-      setModalPartyError(null);
-
-      addToast({
-        type: 'success',
-        title: 'বায়ার / পার্টি যোগ হয়েছে',
-        message: `"${createdParty.name}" তৈরি হয়েছে এবং সফলভাবে ভেন্ডর হিসেবে সিলেক্ট করা হয়েছে।`,
-      });
-    } catch (err: any) {
-      setModalPartyError(err.message || 'পার্টি তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।');
-    } finally {
-      setModalPartySubmitting(false);
-    }
+  // Select the newly created vendor on the order without a page reload
+  const handleVendorCreated = (party: PartyItem) => {
+    setVendorName(party.name);
+    setVendorId(party.id ?? null);
+    setShowAddPartyModal(false);
   };
 
   // Filter parties from database where type is 'ven' (or buyer)
@@ -742,7 +663,7 @@ export const FactoryNewOrderPage: React.FC = () => {
                   type="button"
                   className="addp"
                   onClick={handleOpenAddPartyModal}
-                  title={language === 'en' ? 'Create new buyer / party' : 'নতুন বায়ার / পার্টি তৈরি করুন'}
+                  title={language === 'en' ? 'Create new vendor' : 'নতুন ভেন্ডর তৈরি করুন'}
                   style={{
                     fontSize: 12,
                     padding: '3px 10px',
@@ -759,7 +680,7 @@ export const FactoryNewOrderPage: React.FC = () => {
                   }}
                 >
                   <UserPlus size={13} />
-                  + {language === 'en' ? 'New Buyer' : 'নতুন বায়ার'}
+                  + {language === 'en' ? 'New Vendor' : 'নতুন ভেন্ডর'}
                 </button>
               </div>
 
@@ -887,7 +808,7 @@ export const FactoryNewOrderPage: React.FC = () => {
                           fontWeight: 600,
                         }}
                       >
-                        <UserPlus size={14} /> + {language === 'en' ? 'Add as New Buyer' : 'নতুন বায়ার হিসেবে যোগ করুন'}
+                        <UserPlus size={14} /> + {language === 'en' ? 'Add as New Vendor' : 'নতুন ভেন্ডর হিসেবে যোগ করুন'}
                       </button>
                     </div>
                   ) : (
@@ -1777,526 +1698,15 @@ export const FactoryNewOrderPage: React.FC = () => {
         </button>
       </form>
 
-      {/* ========================================================
-          BEAUTIFIED BUYER / PARTY REGISTRATION MODAL
-      ======================================================== */}
       {showAddPartyModal && (
-        <div
-          className="modal-overlay"
-          onClick={() => setShowAddPartyModal(false)}
-          style={{
-            zIndex: 1200,
-            background: 'rgba(15, 23, 42, 0.7)',
-            backdropFilter: 'blur(8px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 16,
-          }}
-        >
-          <div
-            style={{
-              width: '100%',
-              maxWidth: 580,
-              background: 'var(--surface, #ffffff)',
-              borderRadius: 20,
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.35), 0 0 0 1px var(--border, #e2e8f0)',
-              overflow: 'hidden',
-              display: 'flex',
-              flexDirection: 'column',
-              maxHeight: '92vh',
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Header with gradient & branding */}
-            <div
-              style={{
-                padding: '20px 24px 18px',
-                borderBottom: '1px solid var(--border, #e2e8f0)',
-                background: 'linear-gradient(135deg, rgba(2, 132, 199, 0.08) 0%, rgba(99, 102, 241, 0.04) 100%)',
-                display: 'flex',
-                alignItems: 'flex-start',
-                justifyContent: 'space-between',
-                gap: 16,
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                <div
-                  style={{
-                    width: 44,
-                    height: 44,
-                    borderRadius: 12,
-                    background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
-                    color: '#ffffff',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    boxShadow: '0 4px 12px rgba(2, 132, 199, 0.35)',
-                    flexShrink: 0,
-                  }}
-                >
-                  <UserPlus size={22} />
-                </div>
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 2 }}>
-                    <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: 'var(--text, #0f172a)', letterSpacing: '-0.01em' }}>
-                      {language === 'en' ? 'Register New Buyer / Party' : 'নতুন বায়ার / পার্টি নিবন্ধন'}
-                    </h3>
-                    <span
-                      style={{
-                        fontSize: 10,
-                        fontWeight: 700,
-                        color: 'var(--primary, #0284c7)',
-                        background: 'var(--brand-surface, #e0f2fe)',
-                        padding: '2px 8px',
-                        borderRadius: 9999,
-                        letterSpacing: '0.02em',
-                      }}
-                    >
-                      {language === 'en' ? 'Instant Link' : 'ইনস্ট্যান্ট লিংক'}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setShowAddPartyModal(false)}
-                style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: '50%',
-                  border: 'none',
-                  background: 'rgba(0, 0, 0, 0.05)',
-                  color: 'var(--muted, #64748b)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                  flexShrink: 0,
-                  padding: 0,
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)';
-                  e.currentTarget.style.color = '#ef4444';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = 'rgba(0, 0, 0, 0.05)';
-                  e.currentTarget.style.color = 'var(--muted, #64748b)';
-                }}
-                aria-label={language === 'en' ? 'Close' : 'বন্ধ করুন'}
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            {/* Scrollable Form Body */}
-            <form onSubmit={handleCreatePartySubmit} style={{ display: 'flex', flexDirection: 'column', flex: 1, overflowY: 'auto' }}>
-              <div style={{ padding: '22px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-                {modalPartyError && (
-                  <div
-                    style={{
-                      background: 'rgba(239, 68, 68, 0.08)',
-                      border: '1px solid rgba(239, 68, 68, 0.25)',
-                      borderRadius: 10,
-                      padding: '10px 14px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 10,
-                      color: '#b91c1c',
-                      fontSize: '0.85rem',
-                      fontWeight: 500,
-                    }}
-                  >
-                    <AlertCircle size={18} style={{ flexShrink: 0, color: '#ef4444' }} />
-                    <span>{modalPartyError}</span>
-                  </div>
-                )}
-
-                {/* Field: Party Name */}
-                <div>
-                  <label
-                    style={{
-                      display: 'block',
-                      fontSize: '0.85rem',
-                      fontWeight: 600,
-                      color: 'var(--text, #1e293b)',
-                      marginBottom: 6,
-                    }}
-                  >
-                    {language === 'en' ? 'Buyer / Company Name' : 'বায়ার / প্রতিষ্ঠানের নাম'} <span style={{ color: '#ef4444' }}>*</span>
-                  </label>
-                  <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                    <div style={{ position: 'absolute', left: 12, color: 'var(--muted, #94a3b8)', display: 'flex', alignItems: 'center', pointerEvents: 'none' }}>
-                      <Building2 size={16} />
-                    </div>
-                    <input
-                      type="text"
-                      required
-                      autoFocus
-                      placeholder={language === 'en' ? 'e.g. ABC Knit Composite Ltd or Rahim Textiles' : 'যেমন: ABC Knit Composite Ltd বা মেসার্স রহিম টেক্সটাইল'}
-                      value={modalPartyName}
-                      onChange={(e) => setModalPartyName(e.target.value)}
-                      style={{
-                        width: '100%',
-                        padding: '10px 12px 10px 38px',
-                        borderRadius: 10,
-                        border: '1.5px solid var(--border, #cbd5e1)',
-                        background: 'var(--surface, #ffffff)',
-                        color: 'var(--text, #0f172a)',
-                        fontSize: '0.92rem',
-                        outline: 'none',
-                        transition: 'all 0.15s ease',
-                        boxSizing: 'border-box',
-                      }}
-                      onFocus={(e) => {
-                        e.currentTarget.style.borderColor = 'var(--primary, #0284c7)';
-                        e.currentTarget.style.boxShadow = '0 0 0 3px rgba(2, 132, 199, 0.15)';
-                      }}
-                      onBlur={(e) => {
-                        e.currentTarget.style.borderColor = 'var(--border, #cbd5e1)';
-                        e.currentTarget.style.boxShadow = 'none';
-                      }}
-                    />
-                  </div>
-                </div>
-
-                {/* 2-Column: Phone & Contact Person */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-                  <div>
-                    <label
-                      style={{
-                        display: 'block',
-                        fontSize: '0.85rem',
-                        fontWeight: 600,
-                        color: 'var(--text, #1e293b)',
-                        marginBottom: 6,
-                      }}
-                    >
-                      {language === 'en' ? 'Mobile Number' : 'মোবাইল নম্বর'}
-                    </label>
-                    <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                      <div style={{ position: 'absolute', left: 12, color: 'var(--muted, #94a3b8)', display: 'flex', alignItems: 'center', pointerEvents: 'none' }}>
-                        <Phone size={16} />
-                      </div>
-                      <input
-                        type="text"
-                        placeholder={language === 'en' ? 'e.g. 01711-000111' : 'যেমন: 01711-000111'}
-                        value={modalPartyPhone}
-                        onChange={(e) => setModalPartyPhone(e.target.value)}
-                        style={{
-                          width: '100%',
-                          padding: '10px 12px 10px 38px',
-                          borderRadius: 10,
-                          border: '1.5px solid var(--border, #cbd5e1)',
-                          background: 'var(--surface, #ffffff)',
-                          color: 'var(--text, #0f172a)',
-                          fontSize: '0.92rem',
-                          outline: 'none',
-                          transition: 'all 0.15s ease',
-                          boxSizing: 'border-box',
-                        }}
-                        onFocus={(e) => {
-                          e.currentTarget.style.borderColor = 'var(--primary, #0284c7)';
-                          e.currentTarget.style.boxShadow = '0 0 0 3px rgba(2, 132, 199, 0.15)';
-                        }}
-                        onBlur={(e) => {
-                          e.currentTarget.style.borderColor = 'var(--border, #cbd5e1)';
-                          e.currentTarget.style.boxShadow = 'none';
-                        }}
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label
-                      style={{
-                        display: 'block',
-                        fontSize: '0.85rem',
-                        fontWeight: 600,
-                        color: 'var(--text, #1e293b)',
-                        marginBottom: 6,
-                      }}
-                    >
-                      {language === 'en' ? 'Contact Person' : 'যোগাযোগকারী কর্মকর্তা'}
-                    </label>
-                    <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                      <div style={{ position: 'absolute', left: 12, color: 'var(--muted, #94a3b8)', display: 'flex', alignItems: 'center', pointerEvents: 'none' }}>
-                        <User size={16} />
-                      </div>
-                      <input
-                        type="text"
-                        placeholder={language === 'en' ? 'e.g. Md. Kamrul Hasan (Merchandiser)' : 'যেমন: মো. কামরুল হাসান (মার্চেন্ডাইজার)'}
-                        value={modalPartyContact}
-                        onChange={(e) => setModalPartyContact(e.target.value)}
-                        style={{
-                          width: '100%',
-                          padding: '10px 12px 10px 38px',
-                          borderRadius: 10,
-                          border: '1.5px solid var(--border, #cbd5e1)',
-                          background: 'var(--surface, #ffffff)',
-                          color: 'var(--text, #0f172a)',
-                          fontSize: '0.92rem',
-                          outline: 'none',
-                          transition: 'all 0.15s ease',
-                          boxSizing: 'border-box',
-                        }}
-                        onFocus={(e) => {
-                          e.currentTarget.style.borderColor = 'var(--primary, #0284c7)';
-                          e.currentTarget.style.boxShadow = '0 0 0 3px rgba(2, 132, 199, 0.15)';
-                        }}
-                        onBlur={(e) => {
-                          e.currentTarget.style.borderColor = 'var(--border, #cbd5e1)';
-                          e.currentTarget.style.boxShadow = 'none';
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Field: Office / Factory Address */}
-                <div>
-                  <label
-                    style={{
-                      display: 'block',
-                      fontSize: '0.85rem',
-                      fontWeight: 600,
-                      color: 'var(--text, #1e293b)',
-                      marginBottom: 6,
-                    }}
-                  >
-                    {language === 'en' ? 'Factory or Office Address' : 'কারখানা বা অফিসের ঠিকানা'}
-                  </label>
-                  <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                    <div style={{ position: 'absolute', left: 12, color: 'var(--muted, #94a3b8)', display: 'flex', alignItems: 'center', pointerEvents: 'none' }}>
-                      <MapPin size={16} />
-                    </div>
-                    <input
-                      type="text"
-                      placeholder={language === 'en' ? 'e.g. Ashulia, Savar, Dhaka' : 'যেমন: জামগড়া, আশুলিয়া, সাভার, ঢাকা'}
-                      value={modalPartyAddress}
-                      onChange={(e) => setModalPartyAddress(e.target.value)}
-                      style={{
-                        width: '100%',
-                        padding: '10px 12px 10px 38px',
-                        borderRadius: 10,
-                        border: '1.5px solid var(--border, #cbd5e1)',
-                        background: 'var(--surface, #ffffff)',
-                        color: 'var(--text, #0f172a)',
-                        fontSize: '0.92rem',
-                        outline: 'none',
-                        transition: 'all 0.15s ease',
-                        boxSizing: 'border-box',
-                      }}
-                      onFocus={(e) => {
-                        e.currentTarget.style.borderColor = 'var(--primary, #0284c7)';
-                        e.currentTarget.style.boxShadow = '0 0 0 3px rgba(2, 132, 199, 0.15)';
-                      }}
-                      onBlur={(e) => {
-                        e.currentTarget.style.borderColor = 'var(--border, #cbd5e1)';
-                        e.currentTarget.style.boxShadow = 'none';
-                      }}
-                    />
-                  </div>
-                </div>
-
-                {/* Section 2: Commercial Terms Container */}
-                <div
-                  style={{
-                    background: 'var(--background, #f8fafc)',
-                    border: '1px solid var(--border, #e2e8f0)',
-                    borderRadius: 14,
-                    padding: '14px 16px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 12,
-                  }}
-                >
-                  <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--muted, #64748b)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                    {language === 'en' ? 'Commercial Terms & Rates' : 'বাণিজ্যিক শর্ত ও রেট'}
-                  </div>
-
-                  <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1.4fr 1.1fr', gap: 12 }}>
-                    <div>
-                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: 'var(--text, #1e293b)', marginBottom: 5 }}>
-                        {language === 'en' ? `Default Rate (${tkSymbol}/kg)` : 'ডিফল্ট রেট (৳/কেজি)'}
-                      </label>
-                      <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                        <span style={{ position: 'absolute', left: 10, color: 'var(--muted, #94a3b8)', fontWeight: 600, fontSize: 14, pointerEvents: 'none' }}>
-                          ৳
-                        </span>
-                        <input
-                          type="number"
-                          step="0.5"
-                          placeholder="24.50"
-                          value={modalPartyRate}
-                          onChange={(e) => setModalPartyRate(e.target.value)}
-                          style={{
-                            width: '100%',
-                            padding: '8px 10px 8px 26px',
-                            borderRadius: 8,
-                            border: '1px solid var(--border, #cbd5e1)',
-                            background: 'var(--surface, #ffffff)',
-                            color: 'var(--text, #0f172a)',
-                            fontSize: '0.88rem',
-                            outline: 'none',
-                            boxSizing: 'border-box',
-                          }}
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: 'var(--text, #1e293b)', marginBottom: 5 }}>
-                        {language === 'en' ? 'Payment Terms' : 'পেমেন্ট শর্ত'}
-                      </label>
-                      <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                        <div style={{ position: 'absolute', left: 10, color: 'var(--muted, #94a3b8)', pointerEvents: 'none' }}>
-                          <Calendar size={14} />
-                        </div>
-                        <select
-                          value={modalPartyTerms}
-                          onChange={(e) => setModalPartyTerms(e.target.value)}
-                          style={{
-                            width: '100%',
-                            padding: '8px 10px 8px 30px',
-                            borderRadius: 8,
-                            border: '1px solid var(--border, #cbd5e1)',
-                            background: 'var(--surface, #ffffff)',
-                            color: 'var(--text, #0f172a)',
-                            fontSize: '0.88rem',
-                            outline: 'none',
-                            boxSizing: 'border-box',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          <option value="বিলের ৩০ দিনের মধ্যে">{language === 'en' ? 'Within 30 days of billing' : 'বিলের ৩০ দিনের মধ্যে'}</option>
-                          <option value="বিলের ১৫ দিনের মধ্যে">{language === 'en' ? 'Within 15 days of billing' : 'বিলের ১৫ দিনের মধ্যে'}</option>
-                          <option value="বিলের ৪৫ দিনের মধ্যে">{language === 'en' ? 'Within 45 days of billing' : 'বিলের ৪৫ দিনের মধ্যে'}</option>
-                          <option value="নগদ / ক্যাশ">{language === 'en' ? 'Cash on Delivery' : 'নগদ / ক্যাশ'}</option>
-                          <option value="সাপ্তাহিক">{language === 'en' ? 'Weekly' : 'সাপ্তাহিক'}</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: 'var(--text, #1e293b)', marginBottom: 5 }}>
-                        {language === 'en' ? `Opening Balance (${tkSymbol})` : 'পূর্বের বকেয়া (৳)'}
-                      </label>
-                      <input
-                        type="number"
-                        step="1"
-                        placeholder="0"
-                        value={modalPartyOpening}
-                        onChange={(e) => setModalPartyOpening(e.target.value)}
-                        style={{
-                          width: '100%',
-                          padding: '8px 10px',
-                          borderRadius: 8,
-                          border: '1px solid var(--border, #cbd5e1)',
-                          background: 'var(--surface, #ffffff)',
-                          color: 'var(--text, #0f172a)',
-                          fontSize: '0.88rem',
-                          outline: 'none',
-                          boxSizing: 'border-box',
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Modal Footer Actions */}
-              <div
-                style={{
-                  padding: '14px 24px',
-                  background: 'var(--background, #f8fafc)',
-                  borderTop: '1px solid var(--border, #e2e8f0)',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: 12,
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.8rem', color: 'var(--muted, #64748b)' }}>
-                  <Sparkles size={14} style={{ color: 'var(--primary, #0284c7)' }} />
-                  <span>{language === 'en' ? 'Saves instantly without page reload' : 'কোনো পেজ রিলোড ছাড়াই সেভ হবে'}</span>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <button
-                    type="button"
-                    onClick={() => setShowAddPartyModal(false)}
-                    disabled={modalPartySubmitting}
-                    style={{
-                      padding: '9px 18px',
-                      borderRadius: 10,
-                      border: '1px solid var(--border, #cbd5e1)',
-                      background: 'transparent',
-                      color: 'var(--text, #334155)',
-                      fontSize: '0.88rem',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      transition: 'all 0.15s ease',
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.background = 'rgba(0,0,0,0.04)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.background = 'transparent';
-                    }}
-                  >
-                    {language === 'en' ? 'Cancel' : 'বাতিল'}
-                  </button>
-
-                  <button
-                    type="submit"
-                    disabled={modalPartySubmitting}
-                    style={{
-                      padding: '9px 22px',
-                      borderRadius: 10,
-                      border: 'none',
-                      background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
-                      color: '#ffffff',
-                      fontSize: '0.9rem',
-                      fontWeight: 600,
-                      cursor: modalPartySubmitting ? 'not-allowed' : 'pointer',
-                      opacity: modalPartySubmitting ? 0.7 : 1,
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 8,
-                      boxShadow: '0 4px 14px rgba(2, 132, 199, 0.35)',
-                      transition: 'all 0.15s ease',
-                    }}
-                  >
-                    {modalPartySubmitting ? (
-                      <>
-                        <span
-                          style={{
-                            width: 14,
-                            height: 14,
-                            border: '2px solid rgba(255,255,255,0.4)',
-                            borderTopColor: '#ffffff',
-                            borderRadius: '50%',
-                            display: 'inline-block',
-                            animation: 'spin 0.6s linear infinite',
-                          }}
-                        />
-                        <span>{language === 'en' ? 'Saving...' : 'সংরক্ষণ হচ্ছে...'}</span>
-                      </>
-                    ) : (
-                      <>
-                        <UserPlus size={16} />
-                        <span>{language === 'en' ? 'Save Buyer' : 'বায়ার সংরক্ষণ করুন'}</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-            </form>
-          </div>
-        </div>
+        <PartyModal
+          title={language === 'en' ? 'New Vendor' : 'নতুন ভেন্ডর যোগ করুন'}
+          fixedType="ven"
+          initialName={modalPartyName}
+          submitLabel={language === 'en' ? 'Save Vendor' : 'ভেন্ডর সেভ করুন'}
+          onClose={() => setShowAddPartyModal(false)}
+          onSaved={handleVendorCreated}
+        />
       )}
     </>
   );

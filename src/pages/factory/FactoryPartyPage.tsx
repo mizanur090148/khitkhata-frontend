@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '@/context/AppContext';
 import { bnNum } from '@/utils/formatters';
-import { PartyItem } from '@/types/domain.types';
+import { PartyModal } from '@/components/common/PartyModal';
 
 // Convert number to localized digits
 function bn(num: number | string | undefined | null): string {
@@ -34,26 +34,13 @@ function fd(dateStr?: string, language?: string): string {
 
 export const FactoryPartyPage: React.FC = () => {
   const navigate = useNavigate();
-  const { parties, orders, bills, createParty, updateParty, togglePartyStatus, addToast, t, language, tkSymbol } = useApp();
+  const { parties, orders, bills, updateParty, togglePartyStatus, addToast, t, language, tkSymbol } = useApp();
 
   // Search and filter state
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'ven' | 'sup'>('all');
 
-  // Form states matching KnitKhata #npf
-  const [name, setName] = useState('');
-  const [type, setType] = useState<'ven' | 'sup'>('ven');
-  const [addr, setAddr] = useState('');
-  const [contact, setContact] = useState('');
-  const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
-  const [bin, setBin] = useState('');
-  const [rate, setRate] = useState('');
-  const [terms, setTerms] = useState('বিলের ৩০ দিনের মধ্যে');
-  const [open, setOpen] = useState('0');
-
-  const [formMsg, setFormMsg] = useState<{ text: string; type: 'error' | 'success' } | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showAddModal, setShowAddModal] = useState(false);
 
   // Calculate party dues and order counts
   const partyStats = useMemo(() => {
@@ -147,58 +134,6 @@ export const FactoryPartyPage: React.FC = () => {
     }
   };
 
-  // Handle Form Submit
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormMsg(null);
-
-    const trimmedName = name.trim();
-    if (!trimmedName) {
-      setFormMsg({ text: 'পার্টির নাম দিন।', type: 'error' });
-      return;
-    }
-
-    const isDuplicate = parties.some(
-      (p) => (p.name || '').trim().toLowerCase() === trimmedName.toLowerCase()
-    );
-    if (isDuplicate) {
-      setFormMsg({ text: `"${trimmedName}" নামে আগেই একটা পার্টি আছে।`, type: 'error' });
-      return;
-    }
-
-    setIsSubmitting(true);
-    try {
-      await createParty({
-        name: trimmedName,
-        type,
-        addr: addr.trim() || '—',
-        contact: contact.trim() || '—',
-        phone: phone.trim() || '—',
-        email: email.trim(),
-        bin: bin.trim(),
-        rate: rate ? parseFloat(rate) : 0,
-        terms,
-        open: open ? parseFloat(open) : 0,
-      });
-
-      setFormMsg({ text: `${trimmedName} যোগ হলো · লেজার খোলা হয়েছে`, type: 'success' });
-      // Reset form
-      setName('');
-      setAddr('');
-      setContact('');
-      setPhone('');
-      setEmail('');
-      setBin('');
-      setRate('');
-      setTerms('বিলের ৩০ দিনের মধ্যে');
-      setOpen('0');
-    } catch (err: any) {
-      setFormMsg({ text: err.message || 'পার্টি সেভ করতে সমস্যা হয়েছে।', type: 'error' });
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
   // Toggle active switch
   const handleToggle = async (p: any) => {
     try {
@@ -224,11 +159,7 @@ export const FactoryPartyPage: React.FC = () => {
           <button
             type="button"
             className="btn pri"
-            onClick={() => {
-              const el = document.getElementById('np-name');
-              el?.focus();
-              el?.scrollIntoView({ behavior: 'smooth' });
-            }}
+            onClick={() => setShowAddModal(true)}
           >
             {t('+ নতুন পার্টি যোগ')}
           </button>
@@ -342,8 +273,8 @@ export const FactoryPartyPage: React.FC = () => {
                 <tr>
                   <td colSpan={10} style={{ textAlign: 'center', padding: '32px 16px', color: 'var(--muted)' }}>
                     {language === 'en'
-                      ? 'No parties found. Fill in the form below to add a new party.'
-                      : 'কোনো পার্টি পাওয়া যায়নি। নিচে ফর্ম পূরণ করে নতুন পার্টি যোগ করুন।'}
+                      ? 'No parties found. Use "+ Add New Party" to add one.'
+                      : 'কোনো পার্টি পাওয়া যায়নি। "+ নতুন পার্টি যোগ" বাটন চেপে যোগ করুন।'}
                   </td>
                 </tr>
               ) : (
@@ -446,200 +377,23 @@ export const FactoryPartyPage: React.FC = () => {
         </p>
       </div>
 
-      {/* GRID 2 COLS MATCHING KnitKhata.html */}
-      <div className="grid g2" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16 }}>
-        {/* CREATE PARTY FORM (#npf) */}
-        <form className="card" id="npf" onSubmit={handleSubmit}>
-          <h3 style={{ marginBottom: 16 }}>{t('নতুন পার্টি যোগ করুন')}</h3>
-
-          <div className="form" style={{ display: 'grid', gap: 12 }}>
-            <label className="f" style={{ display: 'block' }}>
-              <span style={{ display: 'block', marginBottom: 4, fontWeight: 600 }}>
-                {t('পার্টির নাম')} <b style={{ color: 'var(--bad, #e11d48)' }}>*</b>
-              </span>
-              <input
-                id="np-name"
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder={language === 'en' ? 'e.g. DEF Knit Composite' : 'যেমন: DEF Knit Composite'}
-                required
-                style={{ width: '100%' }}
-              />
-            </label>
-
-            <label className="f" style={{ display: 'block' }}>
-              <span style={{ display: 'block', marginBottom: 4, fontWeight: 600 }}>{t('ধরন')}</span>
-              <select
-                id="np-type"
-                value={type}
-                onChange={(e) => setType(e.target.value as 'ven' | 'sup')}
-                style={{ width: '100%' }}
-              >
-                <option value="ven">{language === 'en' ? 'Vendor — Assigns work (Income)' : 'ভেন্ডর — কাজ দেয় (আয়)'}</option>
-                <option value="sup">{language === 'en' ? 'Supplier — Raw materials (Expense)' : 'সাপ্লায়ার — মাল কিনি (খরচ)'}</option>
-              </select>
-            </label>
-
-            <label className="f" style={{ display: 'block' }}>
-              <span style={{ display: 'block', marginBottom: 4 }}>{t('ঠিকানা')}</span>
-              <input
-                id="np-addr"
-                type="text"
-                value={addr}
-                onChange={(e) => setAddr(e.target.value)}
-                placeholder={language === 'en' ? 'Factory address' : 'ফ্যাক্টরির ঠিকানা'}
-                style={{ width: '100%' }}
-              />
-            </label>
-
-            <label className="f" style={{ display: 'block' }}>
-              <span style={{ display: 'block', marginBottom: 4 }}>{t('যোগাযোগের ব্যক্তি')}</span>
-              <input
-                id="np-contact"
-                type="text"
-                value={contact}
-                onChange={(e) => setContact(e.target.value)}
-                placeholder={language === 'en' ? 'Name and designation' : 'নাম ও পদবি'}
-                style={{ width: '100%' }}
-              />
-            </label>
-
-            <label className="f" style={{ display: 'block' }}>
-              <span style={{ display: 'block', marginBottom: 4 }}>{t('মোবাইল নম্বর')}</span>
-              <input
-                id="np-phone"
-                type="text"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="+8801…"
-                style={{ width: '100%' }}
-              />
-            </label>
-
-            <label className="f" style={{ display: 'block' }}>
-              <span style={{ display: 'block', marginBottom: 4 }}>{t('ইমেইল')}</span>
-              <input
-                id="np-email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder={language === 'en' ? 'Optional' : 'ঐচ্ছিক'}
-                style={{ width: '100%' }}
-              />
-            </label>
-
-            <label className="f" style={{ display: 'block' }}>
-              <span style={{ display: 'block', marginBottom: 4 }}>BIN / TIN</span>
-              <input
-                id="np-bin"
-                type="text"
-                value={bin}
-                onChange={(e) => setBin(e.target.value)}
-                placeholder={language === 'en' ? 'Optional — printed on bill' : 'ঐচ্ছিক — বিলে ছাপা হবে'}
-                style={{ width: '100%' }}
-              />
-            </label>
-
-            <label className="f" style={{ display: 'block' }}>
-              <span style={{ display: 'block', marginBottom: 4 }}>{language === 'en' ? 'Default Knitting Rate (${tkSymbol}/kg)' : 'ডিফল্ট নিটিং রেট (৳/kg)'}</span>
-              <input
-                id="np-rate"
-                type="number"
-                step="0.5"
-                value={rate}
-                onChange={(e) => setRate(e.target.value)}
-                placeholder={language === 'en' ? 'e.g. 14' : 'যেমন: 14'}
-                style={{ width: '100%' }}
-              />
-            </label>
-
-            <label className="f" style={{ display: 'block' }}>
-              <span style={{ display: 'block', marginBottom: 4 }}>{t('পেমেন্টের শর্ত')}</span>
-              <select
-                id="np-terms"
-                value={terms}
-                onChange={(e) => setTerms(e.target.value)}
-                style={{ width: '100%' }}
-              >
-                <option value="বিলের ৩০ দিনের মধ্যে">{t('বিলের ৩০ দিনের মধ্যে')}</option>
-                <option value="বিলের ৪৫ দিনের মধ্যে">{t('বিলের ৪৫ দিনের মধ্যে')}</option>
-                <option value="বিলের ৬০ দিনের মধ্যে">{language === 'en' ? 'Within 60 days of billing' : 'বিলের ৬০ দিনের মধ্যে'}</option>
-                <option value="নগদ">{t('নগদ')}</option>
-              </select>
-            </label>
-
-            <label className="f" style={{ display: 'block' }}>
-              <span style={{ display: 'block', marginBottom: 4 }}>{language === 'en' ? 'Opening Balance / Due (${tkSymbol})' : 'পুরোনো বাকি / প্রারম্ভিক জের (৳)'}</span>
-              <input
-                id="np-open"
-                type="number"
-                step="any"
-                value={open}
-                onChange={(e) => setOpen(e.target.value)}
-                placeholder="0"
-                style={{ width: '100%' }}
-              />
-            </label>
-          </div>
-
-          {formMsg && (
-            <div
-              className={`formmsg ${formMsg.type === 'error' ? 'err' : 'ok'}`}
-              style={{
-                marginTop: 14,
-                padding: '10px 14px',
-                borderRadius: 6,
-                fontSize: 13,
-                fontWeight: 600,
-                background: formMsg.type === 'error' ? 'rgba(225, 29, 72, 0.1)' : 'rgba(16, 185, 129, 0.1)',
-                color: formMsg.type === 'error' ? 'var(--bad, #b91c1c)' : 'var(--ok, #059669)',
-                border: `1px solid ${formMsg.type === 'error' ? 'rgba(225, 29, 72, 0.3)' : 'rgba(16, 185, 129, 0.3)'}`,
-              }}
-            >
-              {formMsg.text}
-            </div>
-          )}
-
-          <div className="row" style={{ marginTop: 16, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-            <button className="btn pri" type="submit" disabled={isSubmitting}>
-              {isSubmitting ? (language === 'en' ? 'Saving party...' : 'পার্টি সেভ হচ্ছে...') : (language === 'en' ? 'Save Party' : 'পার্টি সেভ করুন')}
-            </button>
-            <span className="small muted" style={{ fontSize: 12 }}>
-              {language === 'en'
-                ? 'Upon saving, this name immediately appears in orders, bills, ledgers, and permissions.'
-                : 'সেভ করলেই অর্ডার, বিল, লেজার আর ইউজার পারমিশনে এই নাম চলে আসবে।'}
-            </span>
-          </div>
-        </form>
-
-        {/* INFORMATIONAL CARD MATCHING KnitKhata.html */}
-        <div className="card">
-          <h3 style={{ marginBottom: 16 }}>{language === 'en' ? 'How Party Management Works' : 'নতুন পার্টি এলে কী হয়'}</h3>
-          <div className="prose small" style={{ fontSize: 13, lineHeight: 1.6, color: 'var(--text)' }}>
-            <p style={{ marginBottom: 12 }}>
-              {language === 'en'
-                ? 'When a new client or supplier is onboarded, save their profile here once. They will automatically be available in order creation and automatic ledgers.'
-                : 'ধরুন এই সপ্তাহে DEF Knit Composite থেকে প্রথম কাজ এলো। এখানে নাম, ঠিকানা, যোগাযোগ আর রেট দিয়ে একবার সেভ করবেন। এরপর থেকে নতুন অর্ডার খোলার সময় তালিকায় তার নাম পাবেন, আর তার আলাদা লেজার নিজে থেকেই খুলে যাবে।'}
-            </p>
-            <p style={{ marginBottom: 12 }}>
-              {language === 'en'
-                ? 'In a hurry? Create a party on-the-fly directly from the New Order form by clicking "+ New Buyer".'
-                : 'তাড়াহুড়োয় থাকলে নতুন অর্ডারের ফর্ম থেকেই "+ নতুন পার্টি" চেপে এখানে আসা যায়। শুধু নামটা দিলেই চলবে, বাকি তথ্য পরে ঠিক করা যাবে।'}
-            </p>
-            <p style={{ marginBottom: 12 }}>
-              {language === 'en'
-                ? 'If a party has previous balances, enter it under "Opening Balance" to initialize their ledger accurately.'
-                : 'আগে থেকে কোনো পার্টির কাছে টাকা বাকি থাকলে "পুরোনো বাকি" ঘরে লিখে দিন। লেজার সেখান থেকেই শুরু হবে।'}
-            </p>
-            <p style={{ marginBottom: 0 }}>
-              {language === 'en'
-                ? 'Duplicate party names are automatically prevented to maintain clean bookkeeping.'
-                : 'একই নামে দুবার পার্টি খোলা যাবে না, সফটওয়্যার আটকে দেবে।'}
-            </p>
-          </div>
-        </div>
-      </div>
+      {showAddModal && (
+        <PartyModal
+          title={t('নতুন পার্টি যোগ করুন')}
+          subtitle={
+            language === 'en'
+              ? 'The name immediately appears in orders, bills, ledgers and permissions.'
+              : 'সেভ করলেই অর্ডার, বিল, লেজার আর ইউজার পারমিশনে এই নাম চলে আসবে।'
+          }
+          onClose={() => setShowAddModal(false)}
+          onSaved={() => {
+            // Make sure the new party is not hidden by the current filter or search
+            setFilterType('all');
+            setSearchTerm('');
+            setShowAddModal(false);
+          }}
+        />
+      )}
     </div>
   );
 };
