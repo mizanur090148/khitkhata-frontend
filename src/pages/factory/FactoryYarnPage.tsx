@@ -146,14 +146,21 @@ export const FactoryYarnPage: React.FC = () => {
         ? o.yarn_returns_json
         : [];
 
-      // 2. Match with order yarnIn inward entries
-      const yarnInList = Array.isArray(o.yarnIn) ? o.yarnIn : Array.isArray(o.yarn_in_json) ? o.yarn_in_json : [];
+      // 2. Match with order yarnIn inward entries (0 kg entries are old placeholders, not receipts)
+      const yarnInList = (Array.isArray(o.yarnIn) ? o.yarnIn : Array.isArray(o.yarn_in_json) ? o.yarn_in_json : [])
+        .filter((y: any) => Number(y.kg || 0) > 0);
+      // Counts are typed by hand, so "30/1 Combed" and "30/1 Combed Cotton" are the same yarn
+      const needKey = (raw: string) => {
+        const k = raw.trim().toLowerCase();
+        if (k in need) return k;
+        return Object.keys(need).find((n) => n && k && (n.includes(k) || k.includes(n))) ?? k;
+      };
       const left: Record<string, number> = { ...need };
       const mine: YarnRowItem[] = [];
 
       yarnInList.forEach((y: any) => {
         const count = y.count || '—';
-        const k = count.trim().toLowerCase();
+        const k = needKey(count);
         const lot = y.lot || '—';
         const brand = y.spinner || y.brand || '—';
         const bags = Number(y.bags || 0);
@@ -189,9 +196,11 @@ export const FactoryYarnPage: React.FC = () => {
         rows.push(r);
       });
 
-      // 3. If order has yarn requirements but NO yarn arrived at all (status: wait)
-      if (yarnInList.length === 0 && Object.keys(need).length > 0) {
-        Object.keys(need).forEach((k) => {
+      // 3. Show required yarns that have not arrived, unless the full order quantity is already received
+      const orderKg = Number(o.qty || o.total_qty_kg || 0);
+      const receivedKg = mine.reduce((a, r) => a + r.recv, 0);
+      if (orderKg <= 0 || receivedKg < orderKg - 0.5) {
+        Object.keys(need).filter((k) => !mine.some((r) => r.k === k)).forEach((k) => {
           const uniquePcts = Array.from(new Set(pc[k] || []));
           const pctStr = uniquePcts.length ? uniquePcts.map((x) => `${x}%`).join(' / ') : '100%';
           const r: YarnRowItem = {

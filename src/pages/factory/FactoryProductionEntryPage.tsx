@@ -89,6 +89,19 @@ function parseBnInt(val: any): number {
   return isNaN(n) ? 0 : n;
 }
 
+const round2 = (n: number): number => Math.round(n * 100) / 100;
+
+// Quantity typed for one part across its machines (kg for circular, pieces for flat knit)
+function enteredQty(machines: MachineRowState[], isFlat: boolean): number {
+  return round2(
+    machines.reduce((acc, m) => {
+      if (isFlat) return acc + parseBnFloat(m.flatPieces);
+      const rollSum = m.rolls.reduce((a, r) => a + parseBnFloat(r.weight), 0);
+      return acc + Math.max(parseBnFloat(m.totalKg), rollSum);
+    }, 0)
+  );
+}
+
 function pad3(n: number): string {
   return String(n).padStart(3, '0');
 }
@@ -730,6 +743,22 @@ export const FactoryProductionEntryPage: React.FC = () => {
     window.print();
   };
 
+  // Remaining quantity of a part, or null when the order sets no limit
+  const lineRemaining = (line: OrderLineNormalized): number | null => {
+    if (!line.qty) return null;
+    const orderDone = Number((activeOrder as any)?.done_kg || (activeOrder as any)?.done || 0);
+    const done = normalizedLines.length === 1 && line.kt !== 'f' ? Math.max(line.done, orderDone) : line.done;
+    return Math.max(0, round2(line.qty - done));
+  };
+
+  // Remaining kg of the whole order; skipped when flat knit pieces are mixed in
+  const orderRemaining = (() => {
+    const total = Number((activeOrder as any)?.total_qty_kg || (activeOrder as any)?.qty || 0);
+    if (!total || normalizedLines.some((l) => l.kt === 'f')) return null;
+    const done = Number((activeOrder as any)?.done_kg || (activeOrder as any)?.done || 0);
+    return Math.max(0, round2(total - done));
+  })();
+
   // Form Submit Handler
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -876,6 +905,31 @@ export const FactoryProductionEntryPage: React.FC = () => {
         }
       });
     });
+
+    // Production cannot exceed the order quantity
+    let shiftTotal = 0;
+    lineForms.forEach((lForm) => {
+      const line = normalizedLines[lForm.placementIndex];
+      if (!line) return;
+      const entered = enteredQty(lForm.machines, line.kt === 'f');
+      shiftTotal += entered;
+      const remaining = lineRemaining(line);
+      if (remaining !== null && entered > remaining + 0.005) {
+        const unit = line.kt === 'f' ? (language === 'en' ? 'pcs' : 'পিস') : 'kg';
+        badFields.push(
+          language === 'en'
+            ? `${line.place}: ${entered} ${unit} entered, but only ${remaining} ${unit} left of the order quantity`
+            : `${line.place}: অর্ডারের বাকি আছে ${remaining} ${unit}, কিন্তু লিখেছেন ${entered} ${unit}`
+        );
+      }
+    });
+    if (orderRemaining !== null && shiftTotal > orderRemaining + 0.005) {
+      badFields.push(
+        language === 'en'
+          ? `Total ${round2(shiftTotal)} kg entered, but only ${orderRemaining} kg left on this order`
+          : `এই অর্ডারে বাকি আছে ${orderRemaining} kg, কিন্তু মোট লিখেছেন ${round2(shiftTotal)} kg`
+      );
+    }
 
     if (!payloadRows.length && !badFields.length) {
       setErrorMessage(language === 'en' ? 'Please enter rolls count and roll weight for at least one machine.' : 'অন্তত একটা মেশিনে কয়টা রোল নামল আর রোলের ওজন লিখুন।');
@@ -1071,6 +1125,10 @@ export const FactoryProductionEntryPage: React.FC = () => {
             const totalKg = lineData.qty || 1;
             const linePct = Math.min(100, Math.round((doneKg / totalKg) * 100));
             const colorVar = `var(--l${(lIdx % 5) + 1})`;
+            const remaining = normalizedLines[lIdx] ? lineRemaining(normalizedLines[lIdx]) : null;
+            const entered = enteredQty(lForm.machines, isFlat);
+            const isOver = remaining !== null && entered > remaining + 0.005;
+            const unitLabel = isFlat ? (language === 'en' ? 'pcs' : 'পিস') : 'kg';
 
             return (
               <div
@@ -1457,6 +1515,22 @@ export const FactoryProductionEntryPage: React.FC = () => {
                     );
                   })}
                 </div>
+
+                {remaining !== null && (
+                  <div
+                    className="small"
+                    role={isOver ? 'alert' : undefined}
+                    style={{ marginTop: 8, fontSize: 13, fontWeight: isOver ? 600 : 400, color: isOver ? 'var(--bad, #dc2626)' : 'var(--muted)' }}
+                  >
+                    {isOver
+                      ? language === 'en'
+                        ? `Over order quantity: ${bnNum(entered)} ${unitLabel} entered, only ${bnNum(remaining)} ${unitLabel} left`
+                        : `অর্ডার কোয়ান্টিটির বেশি: বাকি ${bnNum(remaining)} ${unitLabel}, লিখেছেন ${bnNum(entered)} ${unitLabel}`
+                      : language === 'en'
+                      ? `Remaining: ${bnNum(remaining)} ${unitLabel}`
+                      : `অর্ডারের বাকি: ${bnNum(remaining)} ${unitLabel}`}
+                  </div>
+                )}
 
                 {/* + Add Machine Button */}
                 <button

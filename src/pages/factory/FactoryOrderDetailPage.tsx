@@ -54,17 +54,19 @@ export const FactoryOrderDetailPage: React.FC = () => {
   const allowedKg = Math.round(totalYarnRcv * (1 - lossPct / 100));
   const yarnBalance = Math.max(0, totalYarnRcv - Math.round(knitKg / (1 - lossPct / 100)));
 
+  const receivedYarns = (o.yarnIn || []).filter((y: any) => Number(y.kg) > 0);
+  const receivedStock = orderYarns.filter((y) => y.rcvKg > 0);
   const displayYarns =
-    o.yarnIn && o.yarnIn.length > 0
-      ? o.yarnIn.map((y: any, idx: number) => ({
+    receivedYarns.length > 0
+      ? receivedYarns.map((y: any, idx: number) => ({
           count: y.count || primaryLine.yarn || '30/1 Combed',
           spinner: y.spin || y.spinner || primaryLine.brand || '—',
           lot: y.lot || `LOT-${idx + 1}`,
           bags: y.bags || 0,
           kg: y.kg || 0,
         }))
-      : orderYarns.length > 0
-      ? orderYarns.map((y) => ({
+      : receivedStock.length > 0
+      ? receivedStock.map((y) => ({
           count: y.count,
           spinner: y.brand || '—',
           lot: y.lot,
